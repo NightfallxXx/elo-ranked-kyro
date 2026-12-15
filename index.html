@@ -30,8 +30,8 @@ var mapChoice; let objects=[],nextChunk=0,seed=2026,lastSeed=null;function rando
 function safeLane(i){const block=Math.floor(i/4),r=randomFor(block+810000);return Math.floor(r()*3)-1}
 function generate(s){
 while(nextChunk*C.chunk<s+C.drawDistance){
- const i=nextChunk++,r=randomFor(i),base=i*C.chunk;
- const tier=difficultyTier(base),safe=safeLane(i), lanes=[-1,0,1].filter(l=>l!==safe);
+ const i=nextChunk++,r=randomFor(i),base=i*C.chunk+5;
+ const tier=difficultyTier(i*C.chunk),safe=safeLane(i), lanes=[-1,0,1].filter(l=>l!==safe);
  if(r()<.5)lanes.reverse();
  const [A,B]=lanes;
  const add=(lane,z,type,length=1,moving=false,y=1)=>{
