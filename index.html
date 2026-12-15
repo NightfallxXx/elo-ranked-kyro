@@ -627,4 +627,32 @@ async function showPlacementResult(match,uid,epoch){
 }
 const vsBeforePlacement=vsShow;vsShow=function(title,seconds,final=false){placementResult.replaceChildren();vsBeforePlacement(title,seconds,final);};
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.1';
+
+const historyPanel=document.createElement('div');historyPanel.className='panel';historyPanel.dataset.panel='rankhistory';historyPanel.hidden=true;
+historyPanel.innerHTML='<small>KYRO COMPETITIVE / HISTORY</small><h2>Historique Ranked</h2><label>Résultat <select id="rhFilter"><option value="all">Tous</option><option value="win">Victoires</option><option value="loss">Défaites</option></select></label><label>Saison <input type="month" id="rhMonth"></label><button id="rhRefresh">Actualiser</button><p id="rhStatus" role="status"></p><div style="overflow:auto;max-height:42vh"><table style="width:100%"><thead><tr><th>Résultat</th><th>Adversaire</th><th>Map</th><th>Date</th></tr></thead><tbody id="rhRows"></tbody></table></div><button id="rhPrev">Précédent</button><span id="rhPage"></span><button id="rhNext">Suivant</button>';
+lobby.append(historyPanel);
+const historyNav=document.createElement('button');historyNav.dataset.tab='rankhistory';historyNav.textContent='HISTORIQUE RANKED';lobby.querySelector('nav').insertBefore(historyNav,lobby.querySelector('[data-tab="settings"]'));
+function historyMatch(row,uid){return {win:row.winner===uid,opponent:row.player1===uid?row.player2:row.player1,map:({snow:'Snow City',forest:'Wild Forest',farm:'Country Farm'})[row.map]||row.map,date:row.finished_at};}
+let rhPage=0,rhEpoch=0;
+async function loadRankHistory(){
+ const epoch=++rhEpoch,filter=$('rhFilter').value,month=$('rhMonth').value,page=rhPage;
+ $('rhRows').replaceChildren();$('rhStatus').textContent='Chargement…';$('rhPage').textContent='';$('rhPrev').disabled=$('rhNext').disabled=true;
+ try{
+ const b=await client(),u=await refreshRank();
+ let q=b.from('ranked_matches').select('id,player1,player2,winner,map,finished_at',{count:'exact'}).eq('status','finished').or('player1.eq.'+u.id+',player2.eq.'+u.id);
+ if(filter==='win')q=q.eq('winner',u.id);if(filter==='loss')q=q.neq('winner',u.id);
+ if(month){const w=seasonWindow(month);q=q.gte('finished_at',w.start+'T00:00:00Z').lt('finished_at',w.end+'T00:00:00Z');}
+ const res=await q.order('finished_at',{ascending:false}).order('id').range(page*20,page*20+19),rows=check(res).map(row=>historyMatch(row,u.id));
+ const ids=[...new Set(rows.map(row=>row.opponent))],names=new Map();
+ if(ids.length){for(const player of check(await b.from('players').select('id,username').in('id',ids)))names.set(player.id,player.username);}
+ if(epoch!==rhEpoch)return;
+ for(const row of rows){const tr=$('rhRows').insertRow();for(const [i,v] of [row.win?'VICTOIRE':'DÉFAITE',names.get(row.opponent)||'Joueur inconnu',row.map,row.date?new Date(row.date).toLocaleString('fr-FR'):'—'].entries()){const td=tr.insertCell();td.textContent=v;if(i===0)td.style.color=row.win?'#4ade80':'#f87171';}}
+ $('rhStatus').textContent=rows.length?(res.count??rows.length)+' matchs terminés':'Aucun match correspondant.';
+ $('rhPage').textContent=' '+(page+1)+' / '+Math.max(1,Math.ceil((res.count||0)/20))+' ';
+ $('rhPrev').disabled=page===0;$('rhNext').disabled=(page+1)*20>=(res.count||0);
+ }catch(e){if(epoch===rhEpoch)$('rhStatus').textContent='Historique indisponible : '+e.message;}
+}
+const tabBeforeHistory=tab;tab=function(name){tabBeforeHistory(name);if(name==='rankhistory'){rhPage=0;loadRankHistory();}};
+historyNav.onclick=()=>tab('rankhistory');$('rhRefresh').onclick=()=>loadRankHistory();$('rhFilter').onchange=$('rhMonth').onchange=()=>{rhPage=0;loadRankHistory();};$('rhPrev').onclick=()=>{if(rhPage>0){rhPage--;loadRankHistory();}};$('rhNext').onclick=()=>{rhPage++;loadRankHistory();};
+document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.2';
 </script></html>
