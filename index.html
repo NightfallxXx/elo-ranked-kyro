@@ -947,4 +947,36 @@ for(let i=0;i<8;i++){const item=document.createElement('div');item.className='ra
 $('lbRanks').onclick=()=>rankGuide.showModal();$('rankGuideClose').onclick=()=>rankGuide.close();rankGuide.addEventListener('click',e=>{if(e.target===rankGuide){const b=rankGuide.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)rankGuide.close()}});
 const rankGuideStyle=document.createElement('style');rankGuideStyle.textContent='#rankGuide{box-sizing:border-box;width:min(460px,94vw);max-height:88dvh;overflow:auto;background:#0d1525;color:#f1f5ff;border:1px solid #344763;border-radius:16px;padding:18px;box-shadow:0 20px 80px #0009}#rankGuide::backdrop{background:#020610b8;backdrop-filter:blur(5px)}#rankGuide header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}#rankGuide h2{margin:4px 0;font-size:21px}#rankGuide small{color:#8aa5ce;font-size:10px;letter-spacing:1.5px}.rankGuideRow{display:flex;align-items:center;gap:12px;padding:8px;border-bottom:1px solid #ffffff12;color:var(--rankColor)}.rankGuideRow strong{flex:1;font-size:14px}.rankGuideRow span{color:#d5deef;font-size:12px;text-align:right}.rankGuideRow svg{flex-shrink:0}';document.head.append(rankGuideStyle);
 const rankDiagnostic=document.createElement('pre');rankDiagnostic.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:#aabbd0;max-height:120px;overflow:auto';$('rankCancel').parentElement.append(rankDiagnostic);function rankTrace(msg){console.info('[KYRO Ranked]',msg);rankDiagnostic.textContent=(rankDiagnostic.textContent+'\n'+msg).trim().split('\n').slice(-8).join('\n');} $('rankSearch').addEventListener('click',()=>{if(!rankConnecting&&!searching)rankDiagnostic.textContent='';},true);
+
+const realtimeClose=closeD;
+closeD=function(){realtimeClose();};
+rankedConnect=async function(m){
+ closeD();const token=attempt;rankConnecting=true;rankMatch=m;host=m.player1===rankUser.id;scores=[0,0];round=0;
+ try{
+ const u=await refreshRank();if(token!==attempt)return;eloBefore={id:u.id,elo:u.elo};
+ const topic='kyro-ranked-v2:'+m.id, opponent=host?m.player2:m.player1;
+ await sb.realtime.setAuth();
+ if(token!==attempt)return;
+ const ch=sb.channel(topic,{config:{private:true,broadcast:{ack:true,self:false}}});
+ let subscribed=false,started=false,closed=false,helloTimer,deadline,lastState=0,sendChain=Promise.resolve();
+ const adapter={readyState:'connecting',send(raw){if(closed||!subscribed)return;let packet=JSON.parse(raw);if(packet.type==='state'){if(Date.now()-lastState<100)return;lastState=Date.now();ch.send({type:'broadcast',event:'game',payload:{sender:u.id,packet}}).catch(()=>{});return;}sendChain=sendChain.then(async()=>{if(closed)return;const result=await ch.send({type:'broadcast',event:'game',payload:{sender:u.id,packet}});if(result!=='ok')rankTrace('Envoi : '+result);}).catch(e=>rankTrace(e.message));},close(){closed=true;subscribed=false;clearInterval(helloTimer);clearTimeout(deadline);adapter.readyState='closed';sb.removeChannel(ch);}};
+ channelD(adapter);
+ function hello(){adapter.send(JSON.stringify({type:'kyro-ready',profile:vsMe()}));}
+ ch.on('broadcast',{event:'game'},({payload})=>{
+ if(closed||dc!==adapter||payload?.sender!==opponent)return;
+ const packet=payload.packet;if(!packet||typeof packet!=='object')return;
+ if(packet.type==='kyro-ready'){
+ if(packet.profile)vsOpponent={name:String(packet.profile.name||'Adversaire').slice(0,20),skin:Object.hasOwn(skinColors,packet.profile.skin)?packet.profile.skin:'KYRO'};
+ if(host&&!started&&subscribed){started=true;hello();clearTimeout(deadline);clearInterval(helloTimer);rankTrace('Adversaire prêt — départ');nextD();}return;
+ }
+ if(packet.type==='round'&&!host){clearTimeout(deadline);clearInterval(helloTimer);started=true;}
+ adapter.onmessage?.({data:JSON.stringify(packet)});
+ });
+ deadline=setTimeout(async()=>{if(dc!==adapter||!rankConnecting)return;closeD();try{check(await sb.rpc('kyro_cancel_unstarted',{p_match_id:m.id}));}catch(e){rankTrace(e.message)}rs('Adversaire indisponible — relance la recherche');},35000);
+ rankTrace('Match '+m.id.slice(0,8)+' • '+(host?'Hôte':'Invité')+' • Realtime');
+ rs('Connexion au relais Supabase…');
+ ch.subscribe((status,err)=>{if(closed||dc!==adapter)return;rankTrace('Realtime : '+status+(err?' '+err.message:''));if(status==='SUBSCRIBED'){subscribed=true;adapter.readyState='open';adapter.onopen?.();rs('En attente du signal adverse…');if(!started){hello();clearInterval(helloTimer);helloTimer=setInterval(hello,1000);}}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){subscribed=false;adapter.readyState='connecting';rs('Relais interrompu — '+status);}});
+ }catch(e){if(token===attempt){closeD();rs('Relais : '+e.message);}}
+};
+document.querySelector('#lobby .brand small').textContent='ALPHA 2.4.2 / REALTIME';
 </script></html>
