@@ -35,7 +35,7 @@ while(nextChunk*C.chunk<s+C.drawDistance){
  const [A,B]=lanes;
  const add=(lane,z,type,length=1,moving=false,y=1)=>{
  moving=moving&&tier>0;const speeds=tier===1?[3]:tier===2?[3,5]:[3,5,8];const trainSpeed=moving?speeds[Math.floor(r()*speeds.length)]:0;
- objects.push({lane,z:base+z,type,length,moving,y,trainSpeed});
+ objects.push({lane,z:base+z,type,length,moving,y:type==='coin'?y-.55:y,trainSpeed});
  };
  const coins=(lane,z,n,y=1)=>{for(let j=0;j<n;j++)add(lane,z+j*1.25,'coin',.36,false,y)};
  const patterns=[
