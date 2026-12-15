@@ -1,0 +1,33 @@
+name: KYRO Desktop Windows
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/kyro-desktop.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - name: Configure Discord application
+        env:
+          KYRO_DISCORD_CLIENT_ID: ${{ vars.KYRO_DISCORD_CLIENT_ID }}
+        run: node -e "const fs=require('fs');const p=require('./package.json');p.discordClientId=process.env.KYRO_DISCORD_CLIENT_ID||'';fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
+      - run: npm run dist -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KYRO-Desktop-Windows
+          path: desktop/dist/KYRO-Desktop-Setup-*.exe
+          if-no-files-found: error
