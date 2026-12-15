@@ -745,4 +745,33 @@ const queueClock=document.createElement('p');queueClock.hidden=true;queueClock.s
 let queueStarted=0;
 setInterval(()=>{if(!searching){queueStarted=0;queueClock.hidden=true;return;}if(!queueStarted)queueStarted=Date.now();const t=Math.floor((Date.now()-queueStarted)/1000);queueClock.hidden=false;queueClock.textContent='Recherche : '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' • Recherche progressive';},250);
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.6';
+
+const rewardColors=[[.65,.35,.17],[.68,.74,.85],[.95,.72,.15],[.12,.8,.68],[.18,.65,1],[.65,.32,.95],[.94,.18,.35],[.25,.35,1]];
+const rewardPanel=document.createElement('div');rewardPanel.className='panel';rewardPanel.dataset.panel='rewards';rewardPanel.hidden=true;
+rewardPanel.innerHTML='<small>KYRO COMPETITIVE / REWARDS</small><h2>Récompenses saisonnières</h2><p>Termine cinq matchs et attends la fin de la saison pour récupérer ton badge, ton titre et ta tenue de rang.</p><button id="rewardRefresh">Actualiser</button><p id="rewardStatus" role="status"></p><div id="rewardList"></div>';
+lobby.append(rewardPanel);const rewardNav=document.createElement('button');rewardNav.dataset.tab='rewards';rewardNav.textContent='RÉCOMPENSES';lobby.querySelector('nav').insertBefore(rewardNav,lobby.querySelector('[data-tab="settings"]'));
+let rewardEpoch=0,rewardOwned=new Set();
+function rewardSkin(tier){return 'Saison '+rankName(tier*500);}
+function clearRewardSkins(){for(const k of rewardOwned)delete skinColors[k];rewardOwned.clear();if(!Object.hasOwn(skinColors,chosenSkin))chosenSkin='KYRO';}
+async function loadRewards(){
+ const epoch=++rewardEpoch;$('rewardList').replaceChildren();$('rewardStatus').textContent='Chargement…';
+ try{
+ const b=await client(),u=await refreshRank(),month=new Date().toISOString().slice(0,7)+'-01';
+ const rows=check(await b.from('season_players').select('season,elo,wins,losses').eq('player_id',u.id).lt('season',month).order('season',{ascending:false}));
+ const owned=check(await b.from('season_rewards').select('season,tier,final_elo').eq('player_id',u.id));
+ if(epoch!==rewardEpoch)return;
+ const claims=new Map(owned.map(x=>[x.season,x]));clearRewardSkins();
+ for(const x of owned){const k=rewardSkin(x.tier);skinColors[k]=rewardColors[x.tier];rewardOwned.add(k);}skins();
+ for(const row of rows){
+ const claim=claims.get(row.season),tier=claim?.tier??Math.min(7,Math.floor(row.elo/500)),el=document.createElement('div');el.className='tile';el.style.margin='8px 0';el.append(rankEmblem(tier*500));
+ const label=document.createElement('strong');label.textContent=row.season.slice(0,7)+' • '+rankName(tier*500);el.append(label);
+ const desc=document.createElement('p');desc.textContent=claim?'Titre : '+rankName(tier*500)+' saison '+row.season.slice(0,7)+' • Tenue disponible dans le casier':row.wins+row.losses>=5?'Récompense disponible':'Placements incomplets';el.append(desc);
+ const btn=document.createElement('button');btn.textContent=claim?'Récupérée':'Récupérer';btn.disabled=!!claim||row.wins+row.losses<5;btn.onclick=async()=>{btn.disabled=true;try{check(await b.rpc('kyro_claim_season_reward',{p_season:row.season}));await loadRewards();}catch(e){$('rewardStatus').textContent=e.message;btn.disabled=false;}};el.append(btn);$('rewardList').append(el);
+ }
+ $('rewardStatus').textContent=rows.length?'Saisons terminées':'Aucune saison terminée avec des matchs enregistrés.';
+ }catch(e){if(epoch===rewardEpoch)$('rewardStatus').textContent='Récompenses indisponibles : '+e.message;}
+}
+const tabBeforeRewards=tab;tab=function(name){tabBeforeRewards(name);if(name==='rewards')loadRewards();};
+rewardNav.onclick=()=>tab('rewards');$('rewardRefresh').onclick=loadRewards;
+document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.7';
 </script></html>
