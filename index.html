@@ -675,13 +675,13 @@ channelD=function(c){
  if(!m||typeof m!=='object')return;
  if(m.type==='state'){
  if(!duel||m.round!==round)return;
- if(!validRankPose(m.p,remote)){rankInvalidPackets++;if(rankInvalidPackets===3)statusD('Données adverses incohérentes — positions ignorées');return;}
+ if(!validRankPose(m.p,remote)){rankInvalidPackets++;if(rankInvalidPackets===3){statusD('Données adverses incohérentes — positions ignorées');reportRankSecurity('invalid_pose');}return;}
  }
  if(m.type==='round'&&!host){
  if(m.round!==round+1||m.seed!==((rankMatch.seed+round)|0)||!Array.isArray(m.scores)||m.scores.length!==2||m.scores.some((v,i)=>!Number.isInteger(v)||v!==scores[i]))return;
  }
  if(m.type==='result'&&!host){
- if(!duel||ended||m.round!==round||![0,1].includes(m.w)||!Array.isArray(m.scores)||m.scores.length!==2||m.scores.some((v,i)=>v!==scores[i]+(i===m.w?1:0)||v>3))return;
+ if(!duel||ended||m.round!==round||![0,1].includes(m.w)||!Array.isArray(m.scores)||m.scores.length!==2||m.scores.some((v,i)=>v!==scores[i]+(i===m.w?1:0)||v>3)){reportRankSecurity('invalid_result');return;}
  }
  return receive(e);
  };
@@ -788,4 +788,5 @@ const tabBeforeTeam=tab;tab=function(name){tabBeforeTeam(name);if(name==='team')
 setInterval(()=>{if(teamMatch&&mode==='run'&&p.time>=120)teamSubmit();if(teamMatch)teamPoll();},2000);
 const backBeforeTeam=$('backLobby').onclick;$('backLobby').onclick=()=>{if(teamMatch){if(mode==='dead'&&!teamSubmitted)teamSubmit();return;}backBeforeTeam();};
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.4.0';
+function reportRankSecurity(reason){if(!rankMatch||!sb)return;sb.rpc('kyro_rank_security_report',{p_match_id:rankMatch.id,p_reason:reason}).then(({error})=>{if(error)console.warn('Security report unavailable',error.message);}).catch(()=>{});}
 </script></html>
