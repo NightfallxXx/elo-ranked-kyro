@@ -409,7 +409,16 @@ for(let b of lobby.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.ta
  house(-5.4,8,5,3.5);house(5.4,9,5.6,4.2);house(0,14,6,4.5);
  for(let x of [-1.6,1.6]){box(x,1.6,6,.24,3.2,.24,red);box(x,.15,6,.48,.3,.48,stone);}
  box(0,3.18,6,4.1,.22,.38,red);box(0,3.48,6,4.5,.23,.48,wood);box(0,2.66,6,3.7,.16,.23,red);
- for(let x of [-2.7,2.7])for(let z of [1,5,9]){box(x,.45,z,.17,.9,.17,stone);box(x,1,z,.46,.38,.46,[1,.69,.32]);box(x,1.26,z,.62,.15,.62,wood);box(x,.78,z,.55,.12,.55,wood);for(let dx of [-.22,.22])box(x+dx,1,z-.23,.035,.38,.035,wood);}
+ for(let x of [-2.7,2.7])for(let z of [1,5,9]){
+ const granite=[.38,.39,.37],edge=[.48,.47,.43],iron=[.16,.13,.10],amber=[1,.72,.36];
+ box(x,.07,z,.67,.14,.67,granite);box(x,.19,z,.49,.12,.49,edge);box(x,.48,z,.25,.48,.25,granite);box(x,.73,z,.38,.12,.38,edge);
+ box(x,.83,z,.60,.12,.60,granite);box(x,1.08,z,.40,.39,.40,amber);
+ for(let dx of [-.25,.25])for(let dz of [-.25,.25])box(x+dx,1.08,z+dz,.065,.42,.065,iron);
+ for(let side of [-1,1]){for(let k of [-1,0,1]){box(x+k*.13,1.08,z+side*.254,.025,.39,.035,iron);box(x+side*.254,1.08,z+k*.13,.035,.39,.025,iron);}for(let yy of [.94,1.21]){box(x,yy,z+side*.254,.52,.035,.035,iron);box(x+side*.254,yy,z,.035,.035,.52,iron);}}
+ box(x,1.32,z,.72,.11,.72,granite);
+ for(let k=0;k<6;k++){let w=.72-k*.095;box(x,1.40+k*.055,z,w,.075,w,k%2?edge:granite);}
+ draw(matrix(x,1.79,z,.17,.22,.17),granite,ball);box(x,1.65,z,.24,.08,.24,edge);
+ }
  const tx=-3.4,tz=3.5;const bark=[.30,.18,.15];
  function branch(a,b,r){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);const y=[dx/len,dy/len,dz/len],v=Math.abs(y[1])>.95?[1,0,0]:[0,1,0];let xx=[v[1]*y[2]-v[2]*y[1],v[2]*y[0]-v[0]*y[2],v[0]*y[1]-v[1]*y[0]];let n=Math.hypot(...xx);xx=xx.map(q=>q/n);const zz=[xx[1]*y[2]-xx[2]*y[1],xx[2]*y[0]-xx[0]*y[2],xx[0]*y[1]-xx[1]*y[0]];draw(new Float32Array([...xx.map(q=>q*r),0,...y.map(q=>q*len),0,...zz.map(q=>q*r),0,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,1]),bark,ball);}
  
