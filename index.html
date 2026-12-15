@@ -740,4 +740,9 @@ setInterval(async()=>{
  }catch(e){console.warn('Suivi abandon',e.message);}finally{surrenderPollBusy=false;}
 },2500);
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.5';
+
+const queueClock=document.createElement('p');queueClock.hidden=true;queueClock.setAttribute('role','status');$('rankSearch').insertAdjacentElement('afterend',queueClock);
+let queueStarted=0;
+setInterval(()=>{if(!searching){queueStarted=0;queueClock.hidden=true;return;}if(!queueStarted)queueStarted=Date.now();const t=Math.floor((Date.now()-queueStarted)/1000);queueClock.hidden=false;queueClock.textContent='Recherche : '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' • Recherche progressive';},250);
+document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.6';
 </script></html>
