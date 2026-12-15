@@ -406,7 +406,18 @@ for(let b of lobby.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.ta
  const batches=[[],[],[]];for(const [x,y,z,size,shade] of flowers){let out=batches[Math.min(2,Math.floor(shade*3))];for(let k=0;k<5;k++){let ang=k*1.256637+shade*6.28;let cx=x+Math.cos(ang)*size*.48,cy=y+Math.sin(ang)*size*.48;let ring=[];for(let j=0;j<6;j++){let q=j*Math.PI/3;ring.push([cx+Math.cos(q)*size*.43,cy+Math.sin(q)*size*.43,z+Math.sin(q)*size*.18]);}for(let j=0;j<6;j++)for(const v of [[cx,cy,z+.035],ring[j],ring[(j+1)%6]])out.push(...v,0,0,-1);}}
  const meshes=batches.map(a=>{let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {buf,count:a.length/6};});lastMesh=null;lobbyScene.sakura={limbs,meshes};
  }
- for(const [a,b,r] of lobbyScene.sakura.limbs)branch(a,b,r);
+ 
+ if(!lobbyScene.sakura.barkMeshes){
+ const batches=[[],[],[],[]];
+ for(const [a,b,r] of lobbyScene.sakura.limbs){
+ const d=b.map((v,i)=>v-a[i]),len=Math.hypot(...d),y=d.map(v=>v/len),v=Math.abs(y[1])>.95?[1,0,0]:[0,1,0];let x=[v[1]*y[2]-v[2]*y[1],v[2]*y[0]-v[0]*y[2],v[0]*y[1]-v[1]*y[0]];let n=Math.hypot(...x);x=x.map(q=>q/n);const z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+ const sides=r>.4?18:10,steps=r>.4?12:5;
+ function vertex(i,j){let t=i/steps,q=j/sides*Math.PI*2;let normal=x.map((v,k)=>v*Math.cos(q)+z[k]*Math.sin(q));let radius=r*.5*(1-.45*t)*(1+.12*Math.sin(q*5+i*.4)+.07*Math.cos(q*9-i*.7));let pos=a.map((v,k)=>v+d[k]*t+normal[k]*radius+x[k]*Math.sin(t*Math.PI)*r*.12);return [...pos,...normal];}
+ for(let i=0;i<steps;i++)for(let j=0;j<sides;j++){let out=batches[(j%5===0)?0:(j+i%2)%3+1];let p=vertex(i,j),q=vertex(i+1,j),u=vertex(i+1,j+1),w=vertex(i,j+1);out.push(...p,...q,...u,...p,...u,...w);}
+ }
+ lobbyScene.sakura.barkMeshes=batches.map(a=>{let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {buf,count:a.length/6};});lastMesh=null;
+ }
+ for(let i=0;i<4;i++)draw(matrix(0,0,0),[[.16,.09,.07],[.29,.19,.15],[.36,.25,.20],[.24,.15,.12]][i],lobbyScene.sakura.barkMeshes[i]);
  for(let i=0;i<3;i++)draw(matrix(0,0,0),[[.95,.48,.65],[1,.72,.81],[.91,.37,.56]][i],lobbyScene.sakura.meshes[i]);
  for(let i=0;i<35;i++){let x=tx+Math.sin(i*12.7+t*.4)*3.1,z=tz+Math.cos(i*8.3+t*.25)*2.8,y=4.8-((t*.45+i*.371)%4.7);box(x,y,z,.075,.025,.12,[1,.64,.78],t+i,t*.7+i);}
  box(0,.08,0,2.6,.16,2.6,stone);box(0,.19,0,2.3,.09,2.3,[.58,.49,.40]);renderPlayer({...p,x:0,y:.24+Math.sin(t*2)*.015,z:0,visualSwing:0,visualTilt:0,visualRoll:0,land:0,dizzy:0});
