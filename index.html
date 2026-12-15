@@ -114,16 +114,16 @@ function obstacleZ(o,t){
  // Smooth acceleration and braking, bounded to preserve chunk transitions.
  const travel=7, duration=2*travel/speed, u=Math.min(1,elapsed/duration);
  return o.z-travel*(u-Math.sin(2*Math.PI*u)/(2*Math.PI));
-}function surface(o,z,t){let a=z-obstacleZ(o,t);if(a<0||a>o.length)return 0;if(o.type==='ramp')return C.trainHeight*Math.min(1,a/6);return o.type==='train'?C.trainHeight:0}function impact(p,o){let center=o.lane*C.lane,edge=(o.type==='low'||o.type==='high'?1.05:1.09)+C.radius,overlap=edge-Math.abs(p.x-center);if(overlap>0&&overlap<=C.grazeOverlap&&p.dizzy<=0){let side=Math.sign(p.x-center)||1, target=center+side*(edge+.025);if(Math.abs(target)<=C.lane){p.x=target;p.vx=0;p.lane=Math.max(-1,Math.min(1,Math.round(target/C.lane)));p.dizzy=C.dizzyTime;return true}}p.death=p.dizzy>0?'Deuxième collision':'Collision frontale';return false}function collide(p,oldZ,oldY,dt){
- let floor=0;const radius=.26, height=p.roll>0?C.rollHeight:C.height;
+}function surface(o,z,t){let a=z-obstacleZ(o,t);if(a<0||a>o.length)return 0;if(o.type==='ramp')return C.trainHeight*Math.min(1,a/6);return o.type==='train'?C.trainHeight:0}function impact(p,o){let center=o.lane*C.lane,edge=(o.type==='low'||o.type==='high'?1.05:1.10)+.23,overlap=edge-Math.abs(p.x-center);if(overlap>0&&overlap<=C.grazeOverlap&&p.dizzy<=0){let side=Math.sign(p.x-center)||1, target=center+side*(edge+.025);if(Math.abs(target)<=C.lane){p.x=target;p.vx=0;p.lane=Math.max(-1,Math.min(1,Math.round(target/C.lane)));p.dizzy=C.dizzyTime;return true}}p.death=p.dizzy>0?'Deuxième collision':'Collision frontale';return false}function collide(p,oldZ,oldY,dt){
+ let floor=0;const radius=.23, height=p.roll>0?C.rollHeight:C.height;
  for(const o of objects){
  const center=o.lane*C.lane+(o.offset||0), x=Math.abs(p.x-center), z=obstacleZ(o,p.time), end=z+o.length;
  const previousZ=obstacleZ(o,Math.max(0,p.time-dt));
  const rel0=oldZ-previousZ,rel1=p.z-z,lo=Math.min(rel0,rel1),hi=Math.max(rel0,rel1);
  if(o.type==='coin'){
  const angle=p.time*2.6-z*.13,rx=Math.hypot(.30*Math.cos(angle),.10*Math.sin(angle)),rz=Math.hypot(.30*Math.sin(angle),.10*Math.cos(angle));
- const dx=Math.max(0,x-.18),dz=Math.max(0,lo,-hi),dy=Math.max(0,p.y-o.y,o.y-(p.y+C.height));
- if((dx/rx)**2+(dz/(rz+.08))**2+(dy/.30)**2<=1){p.death='Pièce touchée';return false}continue;
+ const dx=Math.max(0,x-.15),dz=Math.max(0,lo,-hi),dy=Math.max(0,p.y+.04-o.y,o.y-(p.y+C.height-.06));
+ if((dx/rx)**2+(dz/(rz+.06))**2+(dy/.28)**2<1){p.death='Pièce touchée';return false}continue;
  }
  const barrier=o.type==='low'||o.type==='high',half=barrier?1.05:1.10, elevation=barrier&&o.y===C.trainHeight?C.trainHeight:0;
  if(elevation&&p.y+height<=elevation)continue;
@@ -138,8 +138,14 @@ function obstacleZ(o,t){
  continue;
  }
  const h=o.type==='low'?elevation+C.barrierHeight:o.type==='ramp'?C.trainHeight*Math.max(0,Math.min(1,rel1/6)):C.trainHeight;
- const rampStep=o.type==='ramp'&&onTop&&p.vy<=0&&oldY>=C.trainHeight*Math.max(0,Math.min(1,rel0/6))-.08&&p.y>=h-.24&&rel1>=0;
- const landing=oldY>=h-.025&&p.vy<=0;
+ const rampPrev=C.trainHeight*Math.max(0,Math.min(1,rel0/6));
+ const rampStep=o.type==='ramp'&&onTop&&p.vy<=0&&oldY>=rampPrev-.12&&p.y>=h-.30;
+ if(o.type==='ramp'&&rel1<0)continue;
+ if(o.type==='ramp'&&rel1>back&&oldY>=h-.15&&p.vy<=0)continue;
+ if(o.type==='ramp'&&onTop&&p.grounded&&oldY>=rampPrev-.12){floor=Math.max(floor,h);continue;}
+ if(o.type==='train'&&p.vy<=0&&oldY>=h-.15&&objects.some(a=>a.type==='ramp'&&a.lane===o.lane&&Math.abs(a.z+a.length-z)<.02&&oldZ>=z-.35&&oldZ<=z+.02)){if(onTop)floor=Math.max(floor,h);continue;}
+ if(o.type==='train'&&rel1<0&&oldY>=h-.12&&p.vy<=0)continue;
+ const landing=oldY>=h-.07&&p.vy<=0;
  if(o.type==='low'&&x<half&&rel1>=front-radius&&rel1<=back+radius&&p.vy<0&&oldY>=h-.025&&p.y<=h&&!p.grounded){
  p.dizzy=C.dizzyTime;p.coyote=.16;floor=Math.max(floor,h);continue;
  }
@@ -148,7 +154,7 @@ function obstacleZ(o,t){
  if(onTop&&(rampStep||landing||p.y>=h-.025)){floor=Math.max(floor,h);continue}
  if(o.type==='ramp'&&rel1<0&&p.y>=0&&p.vy<=0)continue;
  if((o.type==='train'||o.type==='ramp')&&p.grounded&&oldY>=h-.04&&p.vy<=0&&p.y>=h-.08){if(onTop)floor=Math.max(floor,h);continue;}
- if(p.y<h-.025&&!impact(p,o))return false;
+ if(p.y<h-.07&&!impact(p,o))return false;
  }
  if(p.y<=floor&&p.vy<=0){p.y=floor;p.vy=0;p.grounded=true}else p.grounded=false;
  return true;
@@ -280,7 +286,7 @@ B(0,Y,0,2,H,.30,scarlet);
 for(const side of [-1,1]){B(side*.98,h/2,0,.13,h,.15,steel);B(side*.98,.045,0,.14,.09,.30,dark);B(side*.94,Y,0,.10,H,.34,dark);B(side*.98,h-.035,0,.13,.07,.17,steel);}
 for(const edge of [b+.035,h-.035])B(0,edge,0,1.90,.07,.35,bright);
 for(const face of [-1,1]){const f=face*.156;B(0,Y,f,1.76,H*.76,.012,[.57,.045,.035]);for(let i=-2;i<=2;i++){B(i*.33,Y,f+face*.009,.13,Math.min(H*.66,.46),.012,reflect,-.48);}for(const side of [-1,1]){for(const yy of [b+.09,h-.09]){B(side*.85,yy,f+face*.012,.055,.055,.016,steel);}B(side*.79,h-.10,f+face*.012,.10,.07,.016,[1,.68,.12]);}B(0,b+.045,f+face*.01,1.5,.025,.014,dark);}
-return} let start=0;if(o.type==='ramp'){for(let i=0;i<60;i++){let h=(i+1)*C.trainHeight/60;box(x,h/2,z-i*.1-.05,2.1,h,.101,metal)}start=6}renderTrain(x,z-start,d-start,o);}
+return} let start=0;if(o.type==='ramp'){for(let i=0;i<60;i++){let h=(i+1)*C.trainHeight/60;box(x,h/2,z-i*.1-.05,2.1,h,.101,metal)}start=6}if(d>start+.01)renderTrain(x,z-start,d-start,o);}
 // Purely visual train geometry, within the original collision envelope.
 function renderTrain(x,z,len,o){
  const H=C.trainHeight, mid=z-len/2, palette=[[.15,.36,.63],[.65,.18,.19],[.15,.48,.43],[.58,.60,.65]], body=palette[Math.abs(Math.floor(o.z*7+o.lane))%palette.length], steel=[.55,.60,.65], dark=[.065,.085,.11], glass=[.075,.18,.25], trim=[.82,.86,.89];
