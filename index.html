@@ -255,7 +255,15 @@ function cameraPose(p,dt,state){
 }
 function camera(p,dt){
  camState=cameraPose(p,dt,camState);camX=camState.x;camY=camState.y;
- frame([camX,camState.height+camY,-p.z+camState.distance],[camX*.50,1.2+camY*.65,-p.z-camState.look],camState.fov);
+ let eyeY=camState.height+camY;
+ if(biome()===0){
+ const eyeZ=p.z-camState.distance;
+ const phase=((eyeZ%240)+240)%240;
+ const gap=phase<155?Math.min(155-phase,phase+55):phase>185?Math.min(phase-185,395-phase):0;
+ const blend=1-Math.max(0,Math.min(1,gap/8));
+ eyeY=Math.min(eyeY,eyeY+(5.35-eyeY)*blend);
+ }
+ frame([camX,eyeY,-p.z+camState.distance],[camX*.50,1.2+camY*.65,-p.z-camState.look],camState.fov);
 }
 
 </script><script>
