@@ -719,4 +719,25 @@ function acceptResume(m,c){
 }
 const closeBeforeReconnect=closeD;closeD=function(){stopReconnect();closeBeforeReconnect();};
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.4';
+
+let surrenderBusy=false,surrenderPollBusy=false;
+const surrenderButton=document.createElement('button');surrenderButton.textContent='ABANDONNER LE RANKED';surrenderButton.style.cssText='position:fixed;right:16px;bottom:16px;z-index:90;background:#792b3c;font-size:12px';surrenderButton.hidden=true;document.body.append(surrenderButton);
+async function surrenderRank(){
+ if(surrenderBusy||!rankMatch||!duel)return;
+ if(!confirm('Abandonner ce match ? Tu perdras de l’ELO et ton adversaire gagnera.'))return;
+ const match=rankMatch;surrenderBusy=true;surrenderButton.disabled=true;
+ try{check(await (await client()).rpc('kyro_abandon_match',{p_match_id:match.id}));if(rankMatch?.id===match.id){closeD();showLobby();tab('ranked');rs('Match terminé — résultat enregistré.');await refreshRank();}}
+ catch(e){alert('Abandon non confirmé : '+e.message);}finally{surrenderBusy=false;surrenderButton.disabled=false;}
+}
+surrenderButton.onclick=surrenderRank;
+$('backLobby').onclick=()=>{if(rankMatch&&duel)surrenderRank();else showLobby();};
+setInterval(async()=>{
+ surrenderButton.hidden=!(rankMatch&&duel);
+ if(!rankMatch||!duel||surrenderPollBusy||surrenderBusy)return;
+ const id=rankMatch.id;surrenderPollBusy=true;
+ try{const row=check(await (await client()).from('ranked_matches').select('status,winner,abandoned_by').eq('id',id).single());
+ if(rankMatch?.id===id&&row.status==='finished'&&row.abandoned_by){const won=row.winner===rankUser?.id;closeD();showLobby();tab('ranked');rs(won?'Victoire — adversaire ayant abandonné.':'Match abandonné — défaite enregistrée.');await refreshRank();}
+ }catch(e){console.warn('Suivi abandon',e.message);}finally{surrenderPollBusy=false;}
+},2500);
+document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.5';
 </script></html>
