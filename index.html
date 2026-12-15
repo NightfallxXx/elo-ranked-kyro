@@ -383,13 +383,28 @@ for(let b of lobby.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.ta
  box(0,-.22,5,50,.4,45,[.29,.39,.27]);
  for(let i=-5;i<=5;i++)for(let j=-5;j<=12;j++)box(i*.58,.015,j*.65,.55,.06,.62,[(i+j)%2?.49:.56,.49,.45]);
  function house(x,z,w,h){
- box(x,.22,z,w+.5,.44,3.8,stone);box(x,h/2+.4,z,w,h,3.2,cream);
- for(let i=0;i<=6;i++){let xx=x-w/2+i*w/6;box(xx,h/2+.4,z-1.63,.13,h,.15,wood);}
- for(let j=0;j<4;j++)box(x,.45+j*h/3,z-1.65,w,.09,.13,wood);
- for(let i=0;i<5;i++){let xx=x-w*.4+i*w*.2;box(xx,h*.56,z-1.73,w*.15,h*.55,.06,[.93,.77,.48]);for(let k=-1;k<=1;k++)box(xx+k*w*.045,h*.56,z-1.78,.035,h*.55,.04,wood);}
- for(let side of [-1,1]){for(let k=0;k<8;k++){let zz=side*(.22+k*.29);let yy=h+1.25-k*.115+k*k*.004;box(x,yy,z+zz,w+1.2,.15,.37,tile);for(let i=0;i<Math.ceil(w/.48);i++)box(x-w/2+i*.48,yy+.09,z+zz,.07,.07,.36,[.24,.29,.33]);}}
- box(x,h+1.37,z,w+1.25,.18,.24,wood);
- for(let xx of [x-w/2,x+w/2])box(xx,h+.42,z-2.2,.18,.35,.18,red);
+ if(!lobbyScene.houses)lobbyScene.houses=new Map();
+ let cached=lobbyScene.houses.get(x);
+ if(!cached){
+ const batches=new Map();
+ function tri(a,b,c,color){let u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;n=n.map(v=>v/l);let key=color.join(','),arr=batches.get(key)||[];arr.push(...a,...n,...b,...n,...c,...n);batches.set(key,arr);}
+ function block(X,Y,Z,W,H,D,c){for(let k=0;k<3;k++)for(let sign of [-1,1]){let f=(u,v)=>{let p=[X,Y,Z],size=[W,H,D];p[k]+=sign*size[k]/2;p[(k+1)%3]+=u*size[(k+1)%3]/2;p[(k+2)%3]+=v*size[(k+2)%3]/2;return p};let a=f(-1,-1),b=f(1,-1),d=f(1,1),e=f(-1,1);if(sign>0){tri(a,b,d,c);tri(a,d,e,c)}else{tri(a,d,b,c);tri(a,e,d,c)}}}
+ const dark=[.20,.12,.08],mid=[.38,.23,.14],paper=[.93,.84,.66],roof=[.18,.22,.25];
+ block(x,.23,z,w+.7,.46,4.1,stone);for(let i=0;i<Math.ceil(w/.48);i++)block(x-w/2+i*.48,.24,z-2.06,.45,.34,.09,i%2?stone:[.49,.47,.43]);
+ block(x,h/2+.46,z,w,h,3.2,cream);
+ for(let side of [-1,1]){let fz=z+side*1.63;for(let i=0;i<=6;i++){let xx=x-w/2+i*w/6;block(xx,h/2+.46,fz,.14,h,.18,dark);block(xx,.6,fz,.23,.24,.24,mid);block(xx,h+.32,fz,.27,.25,.27,mid);}
+ for(let i=0;i<6;i++){let xx=x-w/2+(i+.5)*w/6,ww=w/6-.17;block(xx,h*.55+.4,fz+side*.07,ww,h*.65,.08,paper);for(let j=0;j<=4;j++)block(xx-ww/2+j*ww/4,h*.55+.4,fz+side*.13,.035,h*.65,.045,dark);for(let j=0;j<=6;j++)block(xx,h*.225+.4+j*h*.65/6,fz+side*.14,ww,.035,.05,mid);}
+ for(let yy of [.55,h*.23+.4,h*.88+.4,h+.43])block(x,yy,fz,w+.18,.13,.24,dark);
+ for(let i=0;i<Math.ceil(w/.32);i++){let xx=x-w/2+i*.32;block(xx,h+.53,z+side*1.91,.12,.19,.64,mid);block(xx,h+.68,z+side*2.08,.22,.12,.3,dark);}
+ }
+ for(let side of [-1,1]){let xx=x+side*w/2;for(let j=0;j<7;j++)block(xx,h/2+.46,z-1.5+j*.5,.15,h,.11,dark);}
+ function roofPoint(u,v,side){return [x+u*(w/2+.75),h+1.85-1.12*v+.42*v*v+.23*Math.pow(Math.abs(u),6)*v,z+side*v*2.55];}
+ for(let side of [-1,1]){let cols=Math.ceil((w+1.5)/.19),rows=13;for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){let u=-1+2*i/cols,U=-1+2*(i+1)/cols,v=j/rows,V=(j+1)/rows;let p=roofPoint(u,v,side),q=roofPoint(U,v,side),r=roofPoint(U,V,side),t=roofPoint(u,V,side);let c=(i+j)%3===0?[.24,.28,.31]:roof; if(side===1){tri(p,r,q,c);tri(p,t,r,c)}else{tri(p,q,r,c);tri(p,r,t,c)}let m=roofPoint((u+U)/2,(v+V)/2,side);block(m[0],m[1]+.045,m[2],.055,.065,.22,[.29,.32,.34]);}for(let i=0;i<cols;i++){let p=roofPoint(-1+2*i/cols,1,side);block(p[0],p[1],p[2],.21,.17,.16,dark);}}
+ block(x,h+1.9,z,w+1.45,.21,.27,roof);for(let side of [-1,1]){block(x+side*(w/2+.7),h+2.03,z,.24,.36,.38,roof);}
+ for(let j=0;j<3;j++)block(x,.10+j*.12,z-2.55+j*.18,w*.45,.20+j*.12,.32,stone);
+ cached=[...batches].map(([key,arr])=>{if(!arr.every(Number.isFinite))throw Error('Invalid building geometry');let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);return {color:key.split(',').map(Number),mesh:{buf,count:arr.length/6}}});lobbyScene.houses.set(x,cached);lastMesh=null;
+ }
+ for(const item of cached)draw(matrix(0,0,0),item.color,item.mesh);
  }
  house(-5.4,8,5,3.5);house(5.4,9,5.6,4.2);house(0,14,6,4.5);
  for(let x of [-1.6,1.6]){box(x,1.6,6,.24,3.2,.24,red);box(x,.15,6,.48,.3,.48,stone);}
