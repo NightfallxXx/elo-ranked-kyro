@@ -805,4 +805,5 @@ setInterval(()=>{if(teamMatch&&((mode==='run'&&p.time>=120)||(mode==='dead'&&!te
 const backBeforeTeam=$('backLobby').onclick;$('backLobby').onclick=()=>{if(teamMatch){if(mode==='dead'&&!teamSubmitted)teamSubmit();return;}backBeforeTeam();};
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.4.1';
 function reportRankSecurity(reason){if(!rankMatch||!sb)return;sb.rpc('kyro_rank_security_report',{p_match_id:rankMatch.id,p_reason:reason}).then(({error})=>{if(error)console.warn('Security report unavailable',error.message);}).catch(()=>{});}
+const rankedNavFix=lobby.querySelector('nav [data-tab="ranked"]');const homeNavFix=lobby.querySelector('nav [data-tab="home"]');if(rankedNavFix&&homeNavFix)homeNavFix.after(rankedNavFix);
 </script></html>
