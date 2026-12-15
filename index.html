@@ -62,21 +62,22 @@ while(nextChunk*C.chunk<s+C.drawDistance){
  const previousSafe=i?safeLane(i-1):safe;
  const first=objects.length,pool=pools[tier];
  patterns[pool[Math.floor(r()*pool.length)]]();
- // Extra coin hazards in free stretches of non-safe lanes only.
- const extraRandom=randomFor(i+920000);
+ // Dense deterministic coin rows, preserving the safe lane.
  for(const lane of [A,B]){
-  const count=tier<2?2:3;
-  const candidates=[14,16,19,21,24,26,29,32];
-  let added=0;
-  for(const z of candidates){
-   if(added>=count)break;
-   if(extraRandom()<.25)continue;
+  for(let z=8;z<=34;z+=1.25){
    const absolute=base+z;
-   if(objects.slice(first).some(o=>o.lane===lane&&absolute>=o.z-(o.moving?7:0)-1.5&&absolute<=o.z+o.length+1.5))continue;
-   add(lane,z,'coin',.36,false,1);added++;
+   if(objects.slice(first).some(o=>o.lane===lane&&absolute>=o.z-(o.moving?7:0)-1.2&&absolute<=o.z+o.length+1.2))continue;
+   add(lane,z,'coin',.36,false,1);
   }
  }
-
+ // Roof rows on stationary trains; moving trains retain their original hazards.
+ const roofs=objects.slice(first).filter(o=>o.type==='train'&&!o.moving);
+ for(const train of roofs){
+  for(let z=train.z+2;z<=train.z+train.length-2;z+=1.25){
+   if(objects.slice(first).some(o=>o!==train&&o.lane===train.lane&&Math.abs(o.z-z)<1.1&&o.y>=C.trainHeight))continue;
+   add(train.lane,z-base,'coin',.36,false,C.trainHeight+1);
+  }
+ }
  if(previousSafe!==safe){
  for(let j=objects.length-1;j>=first;j--){const o=objects[j];if(o.lane===previousSafe&&o.z-base-(o.moving?7:0)<13)objects.splice(j,1)}
  }
