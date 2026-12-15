@@ -21,7 +21,7 @@ jobs:
       - run: npm install
       - name: Configure Discord application
         env:
-          KYRO_DISCORD_CLIENT_ID: ${{ vars.KYRO_DISCORD_CLIENT_ID }}
+          KYRO_DISCORD_CLIENT_ID: '1582456291081719972'
         run: node -e "const fs=require('fs');const p=require('./package.json');p.discordClientId=process.env.KYRO_DISCORD_CLIENT_ID||'';fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
       - run: npm run dist -- --publish never
         env:
