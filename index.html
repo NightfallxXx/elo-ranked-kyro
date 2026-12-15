@@ -75,9 +75,12 @@ while(nextChunk*C.chunk<s+C.drawDistance){
  // Roof rows on stationary trains; moving trains retain their original hazards.
  const roofs=objects.slice(first).filter(o=>o.type==='train'&&!o.moving);
  for(const train of roofs){
-  for(let z=train.z+2;z<=train.z+train.length-2;z+=1.25){
+  const pattern=Math.floor(r()*4);let k=0;
+  for(let z=train.z+2;z<=train.z+train.length-2;z+=pattern===2?1.8:1.25,k++){
+   if(pattern===1&&k%6>=3||pattern===3&&k%4===3)continue;
    if(objects.slice(first).some(o=>o!==train&&o.lane===train.lane&&Math.abs(o.z-z)<1.1&&o.y>=C.trainHeight))continue;
-   add(train.lane,z-base,'coin',.36,false,C.trainHeight+1);
+   add(train.lane,z-base,'coin',.36,false,C.trainHeight+1+(pattern===3?(k%3)*.28:0));
+   objects[objects.length-1].offset=pattern===0?(k%2?-.72:.72):pattern===2?Math.sin(k*1.1)*.78:0;
   }
  }
  if(previousSafe!==safe){
@@ -104,7 +107,7 @@ function obstacleZ(o,t){
 }function surface(o,z,t){let a=z-obstacleZ(o,t);if(a<0||a>o.length)return 0;if(o.type==='ramp')return C.trainHeight*Math.min(1,a/6);return o.type==='train'?C.trainHeight:0}function impact(p,o){let center=o.lane*C.lane,edge=(o.type==='low'||o.type==='high'?1.05:1.09)+C.radius,overlap=edge-Math.abs(p.x-center);if(overlap>0&&overlap<=C.grazeOverlap&&p.dizzy<=0){let side=Math.sign(p.x-center)||1, target=center+side*(edge+.025);if(Math.abs(target)<=C.lane){p.x=target;p.vx=0;p.lane=Math.max(-1,Math.min(1,Math.round(target/C.lane)));p.dizzy=C.dizzyTime;return true}}p.death=p.dizzy>0?'Deuxième collision':'Collision frontale';return false}function collide(p,oldZ,oldY,dt){
  let floor=0;const radius=.26, height=p.roll>0?C.rollHeight:C.height;
  for(const o of objects){
- const center=o.lane*C.lane, x=Math.abs(p.x-center), z=obstacleZ(o,p.time), end=z+o.length;
+ const center=o.lane*C.lane+(o.offset||0), x=Math.abs(p.x-center), z=obstacleZ(o,p.time), end=z+o.length;
  const previousZ=obstacleZ(o,Math.max(0,p.time-dt));
  const rel0=oldZ-previousZ,rel1=p.z-z,lo=Math.min(rel0,rel1),hi=Math.max(rel0,rel1);
  if(o.type==='coin'){
@@ -228,7 +231,7 @@ function camera(p,dt){
 </script><script>
 function coinMesh(){const a=[],N=32,profile=[[0,-.5],[.42,-.5],[.42,-.39],[.48,-.39],[.5,-.22],[.5,.22],[.48,.39],[.42,.39],[.42,.5],[0,.5]];for(let j=0;j<profile.length-1;j++){let [r,z]=profile[j],[R,Z]=profile[j+1],dr=R-r,dz=Z-z,L=Math.hypot(dr,dz);for(let i=0;i<N;i++){let f=(k,rad,h)=>{let t=k*2*Math.PI/N;return [rad*Math.cos(t),rad*Math.sin(t),h,dz/L*Math.cos(t),dz/L*Math.sin(t),-dr/L]};let p=f(i,r,z),q=f(i+1,r,z),u=f(i,R,Z),v=f(i+1,R,Z);a.push(...p,...q,...v,...p,...v,...u)}}let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {buf,count:a.length/6}}const goldCoin=coinMesh();
 function renderCoin(x,y,z,t){let angle=t*2.6+z*.13,c=Math.cos(angle),s=Math.sin(angle);let root=new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,x,y,z,1]);function part(dx,dy,dz,w,h,d,col,shape=cube,rz=0){draw(mul(root,matrix(dx,dy,dz,w,h,d,0,rz)),col,shape)}part(0,0,0,.60,.60,.14,[1,.68,.09],goldCoin);for(let side of [-1,1]){part(0,0,side*.074,.43,.43,.018,[.94,.53,.045],goldCoin);part(0,0,side*.087,.37,.37,.012,[1,.79,.19],goldCoin);part(-.075,0,side*.098,.045,.23,.015,[1,.93,.48]);part(.025,.055,side*.098,.045,.15,.015,[1,.93,.48],cube,-.8);part(.025,-.055,side*.098,.045,.15,.015,[1,.93,.48],cube,.8)}}
-function renderObstacle(o,p){let x=o.lane*C.lane,z=-obstacleZ(o,p.time),d=o.length,red=[.9,.18,.12],white=[.9,.92,.95],metal=[.13,.25,.39];if(o.type==='coin'){renderCoin(x,o.y,z,p.time);return}if(o.type==='low'||o.type==='high'){const low=o.type==='low',h=low?C.barrierHeight:2.8,b=low?0:1.05,H=h-b,Y=(h+b)/2,steel=[.29,.34,.40],dark=[.08,.10,.13],scarlet=[.77,.065,.045],bright=[.98,.19,.10],reflect=[.94,.94,.87];const B=(dx,y,dz,w,hh,dd,c,rz=0)=>box(x+dx,y+(o.y===C.trainHeight?C.trainHeight:0),z+dz,w,hh,dd,c,0,rz);
+function renderObstacle(o,p){let x=o.lane*C.lane+(o.offset||0),z=-obstacleZ(o,p.time),d=o.length,red=[.9,.18,.12],white=[.9,.92,.95],metal=[.13,.25,.39];if(o.type==='coin'){renderCoin(x,o.y,z,p.time);return}if(o.type==='low'||o.type==='high'){const low=o.type==='low',h=low?C.barrierHeight:2.8,b=low?0:1.05,H=h-b,Y=(h+b)/2,steel=[.29,.34,.40],dark=[.08,.10,.13],scarlet=[.77,.065,.045],bright=[.98,.19,.10],reflect=[.94,.94,.87];const B=(dx,y,dz,w,hh,dd,c,rz=0)=>box(x+dx,y+(o.y===C.trainHeight?C.trainHeight:0),z+dz,w,hh,dd,c,0,rz);
 B(0,Y,0,2,H,.30,scarlet);
 for(const side of [-1,1]){B(side*.98,h/2,0,.13,h,.15,steel);B(side*.98,.045,0,.14,.09,.30,dark);B(side*.94,Y,0,.10,H,.34,dark);B(side*.98,h-.035,0,.13,.07,.17,steel);}
 for(const edge of [b+.035,h-.035])B(0,edge,0,1.90,.07,.35,bright);
