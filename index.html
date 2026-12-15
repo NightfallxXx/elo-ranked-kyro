@@ -1001,4 +1001,7 @@ const onlineStyle=document.createElement('style');onlineStyle.textContent='#kyro
 setInterval(()=>{onlineBadge.hidden=chatDock.hidden;$('kyroOnlineCount').textContent=$('kyroOnline').textContent;},250);
 $('kyroChatInput').addEventListener('keydown',e=>e.stopPropagation());
 $('kyroChatInput').addEventListener('keyup',e=>e.stopPropagation());
+ 
+function positionLobbyChat(){if(chatDock.hidden)return;const rect=$('profile').getBoundingClientRect();const width=Math.min(330,innerWidth-24,Math.max(180,rect.width));chatDock.style.width=width+'px';chatDock.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';chatDock.style.right='auto';chatDock.style.top=(rect.bottom+8)+'px';chatDock.style.bottom='auto';$('kyroChatLog').style.maxHeight=Math.max(65,innerHeight-rect.bottom-155)+'px';}
+setInterval(positionLobbyChat,250);window.addEventListener('resize',positionLobbyChat);positionLobbyChat();
 </script></html>
