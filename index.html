@@ -530,4 +530,46 @@ frame=function(eye,target,fov=C.fov){
  gl.uniform3fv(loc.lightDir,a.dir);gl.uniform3fv(loc.ambientLight,a.ambient);gl.uniform3fv(loc.sunTint,a.sun);gl.uniform1f(loc.tunnelShade,a.tunnel);
 };
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.2.1';
+
+function dayNightProfile(time,b){
+ const cycle=180,phase=((time%cycle)+cycle)%cycle;
+ const stops=[
+ [0,[.76,.83,.90],1,0],[45,[.76,.83,.90],1,0],
+ [70,[.91,.48,.29],.82,.55],[95,[.075,.12,.23],.52,1],
+ [135,[.075,.12,.23],.52,1],[160,[.94,.57,.37],.82,.55],[180,[.76,.83,.90],1,0]];
+ let i=0;while(i<stops.length-2&&phase>stops[i+1][0])i++;
+ const a=stops[i],c=stops[i+1],u=(phase-a[0])/(c[0]-a[0]),t=u*u*(3-2*u);
+ const mix=(x,y)=>x+(y-x)*t;
+ const sky=a[1].map((x,j)=>mix(x,c[1][j]));
+ const base=[[.76,.83,.90],[.52,.70,.76],[.62,.78,.91]][b]||[.76,.83,.90];
+ const night=mix(a[3],c[3]);
+ return {sky:sky.map((x,j)=>Math.max(0,Math.min(1,x+(base[j]-stops[0][1][j])*(1-night)))),brightness:mix(a[2],c[2]),night,phase};
+}
+let currentNight=0;
+const frameBeforeDayNight=frame;
+frame=function(eye,target,fov=C.fov){
+ frameBeforeDayNight(eye,target,fov);
+ currentNight=0;
+ if(mode==='menu')return;
+ const b=biome(),d=dayNightProfile(p.time,b),a=lightingProfile(b,p.z,p.time);
+ currentNight=d.night;
+ gl.clearColor(...d.sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniform3fv(loc.fogColor,d.sky);
+ gl.uniform3fv(loc.ambientLight,a.ambient.map((v,i)=>Math.max(.32,v*d.brightness+[.015,.035,.09][i]*d.night)));
+ gl.uniform3fv(loc.sunTint,a.sun.map((v,i)=>v*(1-d.night)+[.36,.52,.78][i]*d.night));
+};
+const worldBeforeDayNight=world;
+world=function(p){
+ worldBeforeDayNight(p);
+ if(currentNight<.25)return;
+ const base=Math.floor(p.z/10)*10;
+ for(let z=base;z<base+95;z+=10){
+ if(biome()===0){for(const side of [-1,1])box(side*5.6,4.79,-z,.82,.17,.35,[1,.92,.62]);}
+ else if(Math.floor(z/10)%4===0){for(const side of [-1,1]){
+ box(side*5.35,4.7,-z,.12,2.1,.12,[.24,.28,.32]);
+ box(side*5.35,5.75,-z,.38,.16,.38,[1,.90,.61]);
+ }}
+ }
+};
+document.querySelector('#lobby .brand small').textContent='ALPHA 2.2.2';
 </script></html>
