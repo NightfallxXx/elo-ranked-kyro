@@ -437,7 +437,7 @@ const eloOriginalConnect=rankedConnect;rankedConnect=async function(m){eloBefore
 const eloOriginalRefresh=refreshRank;refreshRank=async function(){const u=await eloOriginalRefresh();profile.querySelector('small').textContent=rankName(u.elo)+' • '+u.elo+' ELO';return u};
 function paintElo(value){$('eloNumber').textContent=value+' ELO';$('eloRank').textContent=rankName(value).toUpperCase();$('eloFill').style.width=(value>=3500?100:(value%500)/5)+'%';$('eloNext').textContent=value>=3500?'KYRO ELITE':rankName((Math.floor(value/500)+1)*500)+' • '+((Math.floor(value/500)+1)*500)+' ELO'}
 function animateElo(from,to,epoch){cancelAnimationFrame(eloAnim);const target=Number(to);if(epoch!==eloEpoch||!Number.isFinite(target)||target<0)return;paintElo(Math.round(target))}
-async function settleElo(match,m){if(eloBusy)return;eloBusy=true;const epoch=++eloEpoch;const before=eloBefore?.elo;const uid=rankUser?.id;eloMatch={match,m};eloBox.hidden=false;$('eloRetry').hidden=true;$('eloDelta').textContent='';$('eloStatus').textContent='Validation du résultat par le serveur…';if(Number.isFinite(before))paintElo(before);else $('eloNumber').textContent='—';try{const winner=m.w===0?match.player1:match.player2;const result=check(await sb.rpc('kyro_finish_match',{p_match_id:match.id,p_winner:winner}));if(epoch!==eloEpoch)return;if(result==='disputed')throw Error('Résultats contradictoires : aucun ELO confirmé.');let row;for(let i=0;i<30;i++){if(epoch!==eloEpoch)return;row=check(await sb.from('ranked_matches').select('status,winner').eq('id',match.id).single());if(row.status==='finished')break;if(row.status!=='waiting')throw Error('Match non validé : '+row.status);$('eloStatus').textContent='En attente de la confirmation adverse…';await new Promise(r=>setTimeout(r,2000))}if(row?.status!=='finished')throw Error('Confirmation adverse en attente. Réessaie dans un instant.');const u=check(await sb.from('players').select('*').eq('id',uid).single());if(epoch!==eloEpoch)return;const delta=Number.isFinite(before)?u.elo-before:null;$('eloDelta').textContent=delta===null?'ELO confirmé':(delta>0?'+':'')+delta+' ELO';$('eloDelta').style.color=delta<0?'#f87171':'#4ade80';$('eloFill').style.background=delta<0?'#f87171':'#3989ff';$('eloStatus').textContent='';animateElo(before??u.elo,u.elo,epoch);await refreshRank();if(!boardPanel.hidden)await loadBoard()}catch(e){if(epoch===eloEpoch){$('eloStatus').textContent=e.message;$('eloRetry').hidden=false}}finally{if(epoch===eloEpoch)eloBusy=false}}
+async function settleElo(match,m){if(eloBusy)return;eloBusy=true;const epoch=++eloEpoch;const before=eloBefore?.elo;const uid=rankUser?.id;eloMatch={match,m};eloBox.hidden=false;$('eloRetry').hidden=true;$('eloDelta').textContent='';$('eloStatus').textContent='Validation du résultat par le serveur…';if(Number.isFinite(before))paintElo(before);else $('eloNumber').textContent='—';try{const winner=m.w===0?match.player1:match.player2;const result=check(await sb.rpc('kyro_finish_match',{p_match_id:match.id,p_winner:winner}));if(epoch!==eloEpoch)return;if(result==='disputed')throw Error('Résultats contradictoires : aucun ELO confirmé.');let row;for(let i=0;i<30;i++){if(epoch!==eloEpoch)return;row=check(await sb.from('ranked_matches').select('status,winner').eq('id',match.id).single());if(row.status==='finished')break;if(row.status!=='waiting')throw Error('Match non validé : '+row.status);$('eloStatus').textContent='En attente de la confirmation adverse…';await new Promise(r=>setTimeout(r,2000))}if(row?.status!=='finished')throw Error('Confirmation adverse en attente. Réessaie dans un instant.');const u=check(await sb.from('players').select('*').eq('id',uid).single());if(epoch!==eloEpoch)return;const delta=Number.isFinite(before)?u.elo-before:null;$('eloDelta').textContent=delta===null?'ELO confirmé':(delta>0?'+':'')+delta+' ELO';$('eloDelta').style.color=delta<0?'#f87171':'#4ade80';$('eloFill').style.background=delta<0?'#f87171':'#3989ff';$('eloStatus').textContent='';animateElo(before??u.elo,u.elo,epoch);await refreshRank();if(!boardPanel.hidden)await loadBoard();await showPlacementResult(match,uid,epoch)}catch(e){if(epoch===eloEpoch){$('eloStatus').textContent=e.message;$('eloRetry').hidden=false}}finally{if(epoch===eloEpoch)eloBusy=false}}
 $('eloRetry').onclick=()=>{if(eloMatch)settleElo(eloMatch.match,eloMatch.m)};
 const eloClose=closeD;closeD=function(){eloEpoch++;eloBusy=false;eloMatch=null;eloBox.hidden=true;cancelAnimationFrame(eloAnim);eloClose()};
 const eloShow=vsShow;vsShow=function(title,seconds,final=false){eloShow(title,seconds,final);eloBox.hidden=!(final&&rankMatch)};
@@ -591,10 +591,10 @@ async function loadSeason(){
  try{
  const w=seasonWindow($('seasonMonth').value);$('seasonDates').textContent=w.start+' → '+w.end+' (UTC, fin exclue)';
  const b=await client(),u=await refreshRank();
- const res=await b.from('season_players').select('player_id,elo,wins,losses,players(username)',{count:'exact'}).eq('season',w.start).order('elo',{ascending:false}).order('player_id').range(seasonPageIndex*25,seasonPageIndex*25+24);
+ const res=await b.from('season_players').select('player_id,elo,wins,losses,players(username)',{count:'exact'}).eq('season',w.start).eq('placement_complete',true).order('elo',{ascending:false}).order('player_id').range(seasonPageIndex*25,seasonPageIndex*25+24);
  const rows=check(res);
  const mine=check(await b.from('season_players').select('elo,wins,losses').eq('season',w.start).eq('player_id',u.id).maybeSingle());
- $('seasonMine').textContent=mine?'Ton ELO saison : '+mine.elo+' • '+mine.wins+' V / '+mine.losses+' D':'Aucun match enregistré pour toi dans cette saison.';
+ paintPlacement($('seasonMine'),mine);
  for(const [i,row] of rows.entries()){const tr=$('seasonRows').insertRow();for(const v of [seasonPageIndex*25+i+1,row.players?.username||'Joueur',row.elo,row.wins,row.losses])tr.insertCell().textContent=v;}
  $('seasonStatus').textContent=rows.length?'Classement saisonnier • '+res.count+' joueurs':'Aucun résultat pour cette saison.';
  $('seasonPage').textContent=' '+(seasonPageIndex+1)+' / '+Math.max(1,Math.ceil((res.count||0)/25))+' ';
@@ -604,4 +604,27 @@ async function loadSeason(){
 const tabBeforeSeasons=tab;tab=function(name){tabBeforeSeasons(name);if(name==='seasons'){seasonPageIndex=0;loadSeason();}};
 seasonNav.onclick=()=>tab('seasons');$('seasonRefresh').onclick=()=>loadSeason();$('seasonMonth').onchange=()=>{seasonPageIndex=0;loadSeason();};$('seasonPrev').onclick=()=>{if(!seasonBusy&&seasonPageIndex>0){seasonPageIndex--;loadSeason();}};$('seasonNext').onclick=()=>{if(!seasonBusy){seasonPageIndex++;loadSeason();}};
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.0';
+
+function placementState(row){
+ const played=Math.max(0,Number(row?.wins||0)+Number(row?.losses||0));
+ return {played:Math.min(5,played),complete:played>=5,elo:row?.elo??500};
+}
+function paintPlacement(el,row){
+ const a=placementState(row);el.replaceChildren();
+ const label=document.createElement('strong');label.textContent=a.complete?'Rang saisonnier : '+rankName(a.elo)+' • '+a.elo+' ELO':'NON CLASSÉ • Placements '+a.played+'/5';el.append(label);
+ const bar=document.createElement('progress');bar.max=5;bar.value=a.played;bar.style.cssText='display:block;width:100%;height:8px;margin:6px 0;accent-color:#3989ff';el.append(bar);
+ if(a.complete)el.prepend(rankEmblem(a.elo));
+}
+const placementResult=document.createElement('div');placementResult.style.cssText='font-size:12px;margin:6px 0';eloBox.append(placementResult);
+async function showPlacementResult(match,uid,epoch){
+ try{
+ const result=check(await sb.from('ranked_matches').select('finished_at').eq('id',match.id).single());
+ if(!result.finished_at)return;
+ const month=new Date(result.finished_at).toISOString().slice(0,7)+'-01';
+ const row=check(await sb.from('season_players').select('elo,wins,losses').eq('season',month).eq('player_id',uid).maybeSingle());
+ if(epoch===eloEpoch&&row)paintPlacement(placementResult,row);
+ }catch(e){console.warn('Placements indisponibles',e.message);}
+}
+const vsBeforePlacement=vsShow;vsShow=function(title,seconds,final=false){placementResult.replaceChildren();vsBeforePlacement(title,seconds,final);};
+document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.1';
 </script></html>
