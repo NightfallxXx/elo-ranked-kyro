@@ -134,9 +134,10 @@ function obstacleZ(o,t){
  const h=o.type==='low'?elevation+C.barrierHeight:o.type==='ramp'?C.trainHeight*Math.max(0,Math.min(1,rel1/6)):C.trainHeight;
  const rampStep=o.type==='ramp'&&onTop&&p.vy<=0&&oldY>=C.trainHeight*Math.max(0,Math.min(1,rel0/6))-.08&&p.y>=h-.24&&rel1>=0;
  const landing=oldY>=h-.025&&p.vy<=0;
- if(o.type==='low'&&onTop&&p.vy<0&&oldY>=h-.025&&p.y<=h&& !p.grounded){
- p.dizzy=C.dizzyTime;floor=Math.max(floor,h);continue;
+ if(o.type==='low'&&x<half&&rel1>=front-radius&&rel1<=back+radius&&p.vy<0&&oldY>=h-.025&&p.y<=h&&!p.grounded){
+ p.dizzy=C.dizzyTime;p.coyote=.16;floor=Math.max(floor,h);continue;
  }
+ if(o.type==='low'&&p.grounded&&oldY>=h-.025&&p.vy<=0&&x<half&&rel1>=front-radius&&rel1<=back+radius){floor=Math.max(floor,h);continue;}
 
  if(onTop&&(rampStep||landing||p.y>=h-.025)){floor=Math.max(floor,h);continue}
  if(o.type==='ramp'&&rel1<0&&p.y>=0&&p.vy<=0)continue;
@@ -148,13 +149,13 @@ function obstacleZ(o,t){
 }
 
 </script><script>
-function newPlayer(){return {x:0,y:0,z:0,lane:0,vx:0,vy:0,jumpQueued:0,coyote:0,stride:0,land:0,visualRoll:0,visualSwing:0,visualTilt:0,visualAir:0,visualRise:0,roll:0,dizzy:0,speed:C.startSpeed,time:0,grounded:true}}function tick(p,dt){for(let a of actions.splice(0)){record.push([Math.round(p.time/C.step),a]);if(a==='left')p.lane=Math.max(-1,p.lane-1);if(a==='right')p.lane=Math.min(1,p.lane+1);if(a==='jump')p.jumpQueued=C.jumpBuffer;if(a==='roll'){p.roll=C.rollTime;if(!p.grounded)p.vy=-C.fastFall}}if(p.grounded)p.coyote=C.coyoteTime;else p.coyote=Math.max(0,p.coyote-dt);if(p.jumpQueued>0&&(p.grounded||p.coyote>0)){p.vy=C.jump;p.grounded=false;p.coyote=0;p.roll=0;p.jumpQueued=0}p.jumpQueued=Math.max(0,p.jumpQueued-dt);let oldZ=p.z,oldY=p.y,wasGrounded=p.grounded,dx=p.lane*C.lane-p.x;// Critically damped lateral motion, integrated at the fixed physics step.
+function newPlayer(){return {x:0,y:0,z:0,lane:0,vx:0,vy:0,jumpQueued:0,coyote:0,stride:0,land:0,visualRoll:0,visualSwing:0,visualTilt:0,visualAir:0,visualRise:0,roll:0,dizzy:0,speed:C.startSpeed,time:0,grounded:true}}function tick(p,dt){for(let a of actions.splice(0)){record.push([Math.round(p.time/C.step),a]);if(a==='left')p.lane=Math.max(-1,p.lane-1);if(a==='right')p.lane=Math.min(1,p.lane+1);if(a==='jump')p.jumpQueued=C.jumpBuffer;if(a==='roll'){p.roll=C.rollTime;if(!p.grounded)p.vy=-C.fastFall}}if(p.grounded)p.coyote=Math.max(p.coyote,C.coyoteTime);else p.coyote=Math.max(0,p.coyote-dt);if(p.jumpQueued>0&&(p.grounded||p.coyote>0)){p.vy=C.jump;p.grounded=false;p.coyote=0;p.roll=0;p.jumpQueued=0}p.jumpQueued=Math.max(0,p.jumpQueued-dt);let oldZ=p.z,oldY=p.y,wasGrounded=p.grounded,dx=p.lane*C.lane-p.x;// Critically damped lateral motion, integrated at the fixed physics step.
 let omega=24, target=p.lane*C.lane, error=p.x-target, decay=Math.exp(-omega*dt), q=p.vx+omega*error;
 let nextError=(error+q*dt)*decay, nextVelocity=(p.vx-omega*q*dt)*decay;
 p.x=Math.max(-C.lane,Math.min(C.lane,target+nextError));p.vx=nextVelocity;
 if((p.x===-C.lane&&p.vx<0)||(p.x===C.lane&&p.vx>0)){p.vx=0}
 if(Math.abs(target-p.x)<.004&&Math.abs(p.vx)<.1){p.x=target;p.vx=0}
-p.time+=dt;p.dizzy=Math.max(0,p.dizzy-dt);p.speed=Math.min(C.maxSpeed,p.speed+C.acceleration*dt);p.z+=p.speed*dt;p.roll=Math.max(0,p.roll-dt);p.vy-=C.gravity*dt;p.y+=p.vy*dt;generate(p.z);let alive=collide(p,oldZ,oldY,dt);p.land=!wasGrounded&&p.grounded?1:Math.max(0,p.land-dt*7);p.stride+=p.speed*dt*1.1;let blend=1-Math.exp(-18*dt);p.visualRoll+=((p.roll>0?1:0)-p.visualRoll)*blend;p.visualSwing+=((p.grounded?Math.sin(p.stride)*.8:(p.vy>0?.55:.25))-p.visualSwing)*blend;p.visualTilt+=(Math.max(-.28,Math.min(.28,-p.vx/C.sideSpeed*.24))-p.visualTilt)*blend;p.visualAir+=((p.grounded?0:1)-p.visualAir)*(1-Math.exp(-22*dt));p.visualRise+=(Math.max(-1,Math.min(1,p.vy/C.jump))-p.visualRise)*blend;return alive}
+p.time+=dt;p.dizzy=Math.max(0,p.dizzy-dt);p.speed=Math.min(C.maxSpeed,p.speed+C.acceleration*dt);p.z+=p.speed*dt;p.roll=Math.max(0,p.roll-dt);p.vy-=C.gravity*dt;p.y+=p.vy*dt;generate(p.z);let alive=collide(p,oldZ,oldY,dt);if(alive&&p.grounded&&p.jumpQueued>0){p.vy=C.jump;p.grounded=false;p.coyote=0;p.roll=0;p.jumpQueued=0;}p.land=!wasGrounded&&p.grounded?1:Math.max(0,p.land-dt*7);p.stride+=p.speed*dt*1.1;let blend=1-Math.exp(-18*dt);p.visualRoll+=((p.roll>0?1:0)-p.visualRoll)*blend;p.visualSwing+=((p.grounded?Math.sin(p.stride)*.8:(p.vy>0?.55:.25))-p.visualSwing)*blend;p.visualTilt+=(Math.max(-.28,Math.min(.28,-p.vx/C.sideSpeed*.24))-p.visualTilt)*blend;p.visualAir+=((p.grounded?0:1)-p.visualAir)*(1-Math.exp(-22*dt));p.visualRise+=(Math.max(-1,Math.min(1,p.vy/C.jump))-p.visualRise)*blend;return alive}
 
 </script><script>
 function pose(p){return {swing:p.visualSwing,tilt:p.visualTilt,rolling:p.roll>0}}
