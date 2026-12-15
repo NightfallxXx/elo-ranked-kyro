@@ -655,4 +655,37 @@ async function loadRankHistory(){
 const tabBeforeHistory=tab;tab=function(name){tabBeforeHistory(name);if(name==='rankhistory'){rhPage=0;loadRankHistory();}};
 historyNav.onclick=()=>tab('rankhistory');$('rhRefresh').onclick=()=>loadRankHistory();$('rhFilter').onchange=$('rhMonth').onchange=()=>{rhPage=0;loadRankHistory();};$('rhPrev').onclick=()=>{if(rhPage>0){rhPage--;loadRankHistory();}};$('rhNext').onclick=()=>{rhPage++;loadRankHistory();};
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.2';
+
+function validRankPose(v,prev){
+ if(!v||!['x','y','z','time','roll','dizzy','land','visualSwing','visualRoll','visualTilt','visualAir','visualRise'].every(k=>Number.isFinite(v[k])))return false;
+ if(Math.abs(v.x)>C.lane+.15||v.y<-.5||v.y>C.trainHeight+3||v.time<0||v.z<0||v.roll<0||v.roll>C.rollTime+.05)return false;
+ const t=v.time,cap=(C.maxSpeed-C.startSpeed)/C.acceleration,a=Math.min(t,cap);
+ const expected=C.startSpeed*a+.5*C.acceleration*a*a+C.maxSpeed*Math.max(0,t-cap);
+ if(Math.abs(v.z-expected)>1.5+t*.003)return false;
+ if(prev&&(t<prev.time-.01||v.z<prev.z-.1||v.z-prev.z>C.maxSpeed*Math.max(0,t-prev.time)+.6))return false;
+ return true;
+}
+let rankInvalidPackets=0;
+const channelBeforeGuard=channelD;
+channelD=function(c){
+ channelBeforeGuard(c);const receive=c.onmessage;
+ c.onmessage=e=>{
+ if(!rankMatch)return receive(e);
+ let m;try{m=JSON.parse(e.data)}catch{return;}
+ if(!m||typeof m!=='object')return;
+ if(m.type==='state'){
+ if(!duel||m.round!==round)return;
+ if(!validRankPose(m.p,remote)){rankInvalidPackets++;if(rankInvalidPackets===3)statusD('Données adverses incohérentes — positions ignorées');return;}
+ }
+ if(m.type==='round'&&!host){
+ if(m.round!==round+1||m.seed!==((rankMatch.seed+round)|0)||!Array.isArray(m.scores)||m.scores.length!==2||m.scores.some((v,i)=>!Number.isInteger(v)||v!==scores[i]))return;
+ }
+ if(m.type==='result'&&!host){
+ if(!duel||ended||m.round!==round||![0,1].includes(m.w)||!Array.isArray(m.scores)||m.scores.length!==2||m.scores.some((v,i)=>v!==scores[i]+(i===m.w?1:0)||v>3))return;
+ }
+ return receive(e);
+ };
+};
+const prepareBeforeGuard=prepareD;prepareD=function(m){rankInvalidPackets=0;prepareBeforeGuard(m);};
+document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.3';
 </script></html>
