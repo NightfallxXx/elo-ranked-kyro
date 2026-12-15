@@ -67,12 +67,12 @@ while(nextChunk*C.chunk<s+C.drawDistance){
  // Dense deterministic coin rows, preserving the safe lane.
  for(const lane of [A,B]){
   const pattern=Math.floor(r()*4);let k=0;
-  for(let z=8;z<=34;z+=pattern===2?1.65:1.25,k++){
+  for(let z=8;z<=34;z+=pattern===2?1.65:pattern===0?(k%2?2.1:1.25):1.25,k++){
    if(pattern===1&&k%6>=4||pattern===3&&k%5===4)continue;
    const absolute=base+z;
    if(objects.slice(first).some(o=>o.lane===lane&&absolute>=o.z-(o.moving?7:0)-1.2&&absolute<=o.z+o.length+1.2))continue;
    add(lane,z,'coin',.36,false,1+(pattern===3?(k%3)*.22:0));
-   objects[objects.length-1].offset=pattern===0?(k%2?-.65:.65):pattern===2?Math.sin(k*1.1)*.7:0;
+   objects[objects.length-1].offset=0;
   }
  }
  // Roof rows on stationary trains; moving trains retain their original hazards.
