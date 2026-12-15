@@ -572,4 +572,36 @@ world=function(p){
  }
 };
 document.querySelector('#lobby .brand small').textContent='ALPHA 2.2.2';
+
+const seasonPanel=document.createElement('div');seasonPanel.className='panel';seasonPanel.dataset.panel='seasons';seasonPanel.hidden=true;
+seasonPanel.innerHTML='<small>KYRO COMPETITIVE / SEASONS</small><h2>Saisons classées</h2><p id="seasonDates"></p><label>Saison <input id="seasonMonth" type="month"></label><button id="seasonRefresh">Actualiser</button><p id="seasonStatus" role="status"></p><p id="seasonMine"></p><div style="overflow:auto;max-height:42vh"><table style="width:100%"><thead><tr><th>#</th><th>Joueur</th><th>ELO</th><th>V</th><th>D</th></tr></thead><tbody id="seasonRows"></tbody></table></div><button id="seasonPrev">Précédent</button><span id="seasonPage"></span><button id="seasonNext">Suivant</button>';
+lobby.append(seasonPanel);
+const seasonNav=document.createElement('button');seasonNav.dataset.tab='seasons';seasonNav.textContent='SAISONS';lobby.querySelector('nav').insertBefore(seasonNav,lobby.querySelector('[data-tab="settings"]'));
+function seasonWindow(month){
+ if(!/^\d{4}-\d{2}$/.test(month))throw Error('Saison invalide');
+ const start=new Date(month+'-01T00:00:00Z');if(!Number.isFinite(+start))throw Error('Saison invalide');
+ const end=new Date(start);end.setUTCMonth(end.getUTCMonth()+1);
+ return {start:start.toISOString().slice(0,10),end:end.toISOString().slice(0,10)};
+}
+let seasonPageIndex=0,seasonBusy=false;
+$('seasonMonth').value=new Date().toISOString().slice(0,7);$('seasonMonth').max=$('seasonMonth').value;
+async function loadSeason(){
+ if(seasonBusy)return;seasonBusy=true;
+ $('seasonRows').replaceChildren();$('seasonMine').textContent='';$('seasonPage').textContent='';$('seasonPrev').disabled=$('seasonNext').disabled=true;$('seasonStatus').textContent='Chargement…';
+ try{
+ const w=seasonWindow($('seasonMonth').value);$('seasonDates').textContent=w.start+' → '+w.end+' (UTC, fin exclue)';
+ const b=await client(),u=await refreshRank();
+ const res=await b.from('season_players').select('player_id,elo,wins,losses,players(username)',{count:'exact'}).eq('season',w.start).order('elo',{ascending:false}).order('player_id').range(seasonPageIndex*25,seasonPageIndex*25+24);
+ const rows=check(res);
+ const mine=check(await b.from('season_players').select('elo,wins,losses').eq('season',w.start).eq('player_id',u.id).maybeSingle());
+ $('seasonMine').textContent=mine?'Ton ELO saison : '+mine.elo+' • '+mine.wins+' V / '+mine.losses+' D':'Aucun match enregistré pour toi dans cette saison.';
+ for(const [i,row] of rows.entries()){const tr=$('seasonRows').insertRow();for(const v of [seasonPageIndex*25+i+1,row.players?.username||'Joueur',row.elo,row.wins,row.losses])tr.insertCell().textContent=v;}
+ $('seasonStatus').textContent=rows.length?'Classement saisonnier • '+res.count+' joueurs':'Aucun résultat pour cette saison.';
+ $('seasonPage').textContent=' '+(seasonPageIndex+1)+' / '+Math.max(1,Math.ceil((res.count||0)/25))+' ';
+ $('seasonPrev').disabled=seasonPageIndex===0;$('seasonNext').disabled=(seasonPageIndex+1)*25>=(res.count||0);
+ }catch(e){$('seasonStatus').textContent='Saisons indisponibles : '+e.message;}finally{seasonBusy=false;}
+}
+const tabBeforeSeasons=tab;tab=function(name){tabBeforeSeasons(name);if(name==='seasons'){seasonPageIndex=0;loadSeason();}};
+seasonNav.onclick=()=>tab('seasons');$('seasonRefresh').onclick=()=>loadSeason();$('seasonMonth').onchange=()=>{seasonPageIndex=0;loadSeason();};$('seasonPrev').onclick=()=>{if(!seasonBusy&&seasonPageIndex>0){seasonPageIndex--;loadSeason();}};$('seasonNext').onclick=()=>{if(!seasonBusy){seasonPageIndex++;loadSeason();}};
+document.querySelector('#lobby .brand small').textContent='ALPHA 2.3.0';
 </script></html>
