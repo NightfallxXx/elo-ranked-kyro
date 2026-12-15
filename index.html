@@ -127,7 +127,7 @@ function obstacleZ(o,t){
  const rel0=oldZ-previousZ,rel1=p.z-z,lo=Math.min(rel0,rel1),hi=Math.max(rel0,rel1);
  if(o.type==='coin'){
  const angle=p.time*2.6+z*.13,rx=Math.hypot(.30*Math.cos(angle),.10*Math.sin(angle)),rz=Math.hypot(.30*Math.sin(angle),.10*Math.cos(angle));
- const dx=Math.max(0,x-.15),dz=Math.max(0,lo,-hi),dy=Math.max(0,p.y+.04-o.y,o.y-(p.y+height-.06));
+ const dx=Math.max(0,x-.15),dz=Math.max(0,lo,-hi),dy=Math.max(0,p.y+.04-o.y,o.y-(p.y+C.height-.06));
  if((dx/rx)**2+(dz/(rz+.06))**2+(dy/.28)**2<1){p.death='Pièce touchée';return false}continue;
  }
  const barrier=o.type==='low'||o.type==='high',half=barrier?1.05:1.10, elevation=barrier&&o.y===C.trainHeight?C.trainHeight:0;
