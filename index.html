@@ -380,8 +380,21 @@ for(let b of lobby.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.ta
  const t=now/1000;frame([0,2.5,-6.2],[0,1.55,1.2],66);
  gl.clearColor(.79,.73,.77,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3fv(loc.fogColor,[.79,.73,.77]);gl.uniform3fv(loc.ambientLight,[.8,.72,.76]);gl.uniform3fv(loc.sunTint,[1,.83,.68]);gl.uniform3fv(loc.lightDir,[.4,.8,-.5]);gl.uniform1f(loc.tunnelShade,0);
  const wood=[.29,.13,.09],red=[.58,.16,.13],cream=[.92,.81,.65],tile=[.15,.20,.25],stone=[.42,.43,.42];
- box(0,-.22,5,50,.4,45,[.29,.39,.27]);
- for(let i=-5;i<=5;i++)for(let j=-5;j<=12;j++)box(i*.58,.015,j*.65,.55,.06,.62,[(i+j)%2?.49:.56,.49,.45]);
+ box(0,-.22,5,50,.4,45,[.29,.36,.23]);
+ if(!lobbyScene.garden){
+ const batches=new Map();let seed=721;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ function tri(a,b,c,col){let u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;n=n.map(v=>v/l);let k=col.join(','),arr=batches.get(k)||[];arr.push(...a,...n,...b,...n,...c,...n);batches.set(k,arr);}
+ function patch(x,z,w,d,y,col){tri([x-w/2,y,z-d/2],[x-w/2,y,z+d/2],[x+w/2,y,z+d/2],col);tri([x-w/2,y,z-d/2],[x+w/2,y,z+d/2],[x+w/2,y,z-d/2],col);}
+ const stones=[[.46,.46,.43],[.55,.53,.48],[.40,.42,.40],[.61,.58,.52]],moss=[[.24,.34,.18],[.32,.42,.22],[.39,.45,.25]],gravel=[[.62,.59,.53],[.68,.65,.59],[.55,.54,.50]];
+ patch(0,5,4.7,22,.002,gravel[1]);
+ for(let j=-7;j<24;j++)for(let i=-2;i<=2;i++){let x=i*.76+(j%2)*.12,z=j*.73;let ring=[];for(let k=0;k<8;k++){let ang=k*Math.PI/4,rad=.87+rand()*.12;ring.push([x+Math.cos(ang)*.47*rad,.035+rand()*.012,z+Math.sin(ang)*.43*rad]);}let col=stones[Math.floor(rand()*4)];for(let k=0;k<8;k++){let p=ring[k],q=ring[(k+1)%8];tri([x,.055,z],q,p,col);let pp=[p[0],.003,p[2]],qq=[q[0],.003,q[2]];tri(p,q,qq,stones[2]);tri(p,qq,pp,stones[2]);}}
+ for(let side of [-1,1]){patch(side*3.35,5,1.8,22,.004,gravel[0]);for(let j=0;j<110;j++){let z=-6+j*.2;for(let k=0;k<3;k++){let x=side*(2.55+k*.57+.12*Math.sin(z*1.6));patch(x,z,.035,.18,.009,gravel[2]);}}}
+ for(let i=0;i<3200;i++){let x=(rand()-.5)*22,z=rand()*24-7;if(Math.abs(x)<2.05)continue;let w=.025+rand()*.09;patch(x,z,w,w*.65,.012,Math.abs(x)<4.3?gravel[i%3]:moss[i%3]);}
+ for(let i=0;i<650;i++){let x=(rand()-.5)*22,z=rand()*24-7;if(Math.abs(x)<4.4)continue;let h=.06+rand()*.17,w=.025+rand()*.04,col=moss[i%3];tri([x-w,0,z],[x+w,0,z],[x+.04,h,z+.02],col);tri([x,0,z-w],[x,0,z+w],[x-.03,h*.8,z],col);}
+ for(let i=0;i<240;i++){let x=-3.4+(rand()-.5)*7,z=3.5+(rand()-.5)*7;if(Math.abs(x)<1.55&&Math.abs(z)<1.55)continue;patch(x,z,.05+rand()*.055,.045,.065,[[.93,.48,.66],[1,.70,.79],[.84,.37,.53]][i%3]);}
+ lobbyScene.garden=[...batches].map(([key,arr])=>{let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);return {color:key.split(',').map(Number),mesh:{buf,count:arr.length/6}}});lastMesh=null;
+ }
+ for(const item of lobbyScene.garden)draw(matrix(0,0,0),item.color,item.mesh);
  function house(x,z,w,h){
  if(!lobbyScene.houses)lobbyScene.houses=new Map();
  let cached=lobbyScene.houses.get(x);
