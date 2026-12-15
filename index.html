@@ -133,6 +133,10 @@ function obstacleZ(o,t){
  const h=o.type==='low'?elevation+C.barrierHeight:o.type==='ramp'?C.trainHeight*Math.max(0,Math.min(1,rel1/6)):C.trainHeight;
  const rampStep=o.type==='ramp'&&onTop&&p.vy<=0&&oldY>=C.trainHeight*Math.max(0,Math.min(1,rel0/6))-.08&&p.y>=h-.24&&rel1>=0;
  const landing=oldY>=h-.025&&p.vy<=0;
+ if(o.type==='low'&&onTop&&p.vy<0&&oldY>=h-.025&&p.y<=h&& !p.grounded){
+ p.dizzy=C.dizzyTime;floor=Math.max(floor,h);continue;
+ }
+
  if(onTop&&(rampStep||landing||p.y>=h-.025)){floor=Math.max(floor,h);continue}
  if(o.type==='ramp'&&rel1<0&&p.y>=0&&p.vy<=0)continue;
  if((o.type==='train'||o.type==='ramp')&&p.grounded&&oldY>=h-.04&&p.vy<=0&&p.y>=h-.08){if(onTop)floor=Math.max(floor,h);continue;}
