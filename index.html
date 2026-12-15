@@ -223,8 +223,8 @@ function renderPlayer(p){
  for(let i=0;i<6;i++)part(torso,0,-.015+i*.06,.194,.024,.012,.012,highlight);
  part(torso,0,.32,.196,.075,.045,.025,highlight,humanBody);part(torso,0,-.13,0,.43,.22,.29,dark);
  part(torso,0,.02,-.158,.30,.15,.035,trim);part(torso,0,.23,-.17,.11,.10,.025,white,ball);part(torso,0,.21,-.19,.065,.065,.018,trim,ball);
- part(torso,0,.35,.10,.34,.23,.22,trim);part(torso,0,.43,0,.16,.16,.16,skin);
- if(tactical||tech||royal){
+ part(torso,0,.35,.10,.34,.23,.22,trim);part(torso,0,.43,0,.16,.16,.16,legendary?dark:skin);
+ if(legendary){part(torso,0,.15,0,.55,.57,.38,armor,humanBody);for(const side of [-1,1]){part(torso,side*.12,.21,.17,.22,.24,.085,dark,humanBody);part(torso,side*.12,.21,-.17,.22,.24,.085,dark,humanBody);part(torso,side*.12,.24,.205,.15,.025,.025,accent,cube);part(torso,side*.12,.24,-.205,.15,.025,.025,accent,cube)}part(torso,0,-.10,0,.46,.085,.35,dark,humanBody)}else if(tactical||tech||royal){
  part(torso,0,.16,.195,.46,.43,.12,armor,humanBody);
  for(let side of [-1,1]){part(torso,side*.17,.14,.26,.12,.32,.045,accent,cube);part(torso,side*.15,-.06,.22,.15,.13,.12,armor,cube);part(torso,side*.15,-.06,.285,.10,.025,.02,accent,cube);}
  part(torso,0,-.12,0,.46,.075,.34,armor);part(torso,0,-.12,-.18,.12,.075,.035,accent,cube);
@@ -233,16 +233,16 @@ function renderPlayer(p){
  if(royal){part(torso,0,.13,.25,.48,.52,.06,blue,cube);part(torso,0,.13,.29,.035,.50,.02,accent,cube);}
  }else{for(let side of [-1,1]){part(torso,side*.18,.18,.17,.035,.30,.035,trim);part(torso,side*.12,.02,-.18,.10,.035,.02,white);}part(torso,0,.26,.20,.14,.09,.025,white);}
  const head=mul(joint(torso,0,.49,0,.45*tuck+.12*land-.10*air*rise),matrix(0,0,0,1.12,1.12,1.12,0));
- part(head,0,.045,0,.29,.36,.30,skin,humanHead);part(head,0,.145,.025,.32,.21,.33,hair,humanHair);for(let i=0;i<5;i++)part(head,-.095+i*.045,.125-i*.014,-.115,.085,.15,.12,hair,humanHair,.25);part(head,0,.065,.105,.28,.22,.12,hair,humanHair);
+ if(!legendary){part(head,0,.045,0,.29,.36,.30,skin,humanHead);part(head,0,.145,.025,.32,.21,.33,hair,humanHair);for(let i=0;i<5;i++)part(head,-.095+i*.045,.125-i*.014,-.115,.085,.15,.12,hair,humanHair,.25);part(head,0,.065,.105,.28,.22,.12,hair,humanHair);
  for(let i=0;i<12;i++){const u=(i-5.5)/5.5;part(head,u*.125,.165-.035*u*u,.015,.045,.105,.29,hair.map(v=>v*(.85+(i%4)*.12)),humanHair,.18+u*.16);}
  part(head,0,.025,-.15,.065,.08,.075,skin);
  part(head,0,-.005,-.178,.045,.032,.035,skin.map(v=>v*.88));
  for(const side of [-1,1]){part(head,side*.095,-.025,-.115,.085,.075,.055,skin.map(v=>v*.96));part(head,side*.067,.079,-.162,.026,.032,.012,[.19,.12,.08]);part(head,side*.061,.086,-.17,.009,.009,.009,white);}part(head,0,-.065,-.145,.075,.025,.025,hair);part(head,0,-.078,-.151,.045,.009,.012,[.85,.40,.32]);
- if(tactical||tech){part(head,0,.12,.015,.34,.25,.34,armor,humanHead);part(head,0,.065,-.145,.30,.10,.095,tech?accent:[.07,.11,.15]);part(head,0,-.055,-.13,.25,.14,.13,armor);for(let i=0;i<3;i++)part(head,0,-.085+i*.035,-.20,.12,.012,.015,trim,cube);}
- if(legendary){part(head,0,.04,0,.36,.38,.35,[.035,.045,.065],humanHead);part(head,0,.07,-.18,.31,.065,.045,energy,cube);part(head,0,.07,.18,.24,.035,.025,energy,cube);for(let i=0;i<5;i++){const x=(i-2)*.067;part(head,x,.24+(elite?.035*(2-Math.abs(i-2)):0),0,.035,elite?.14:.08,.07,energy,cube)}part(torso,0,.19,.32,.13,.13,.045,energy,ball);for(let j=0;j<4;j++)part(torso,0,.19,.34,.23,.022,.025,energy,cube,j*Math.PI/4);for(let j=0;j<8;j++){const a=performance.now()*.002+j*Math.PI/4;part(root,Math.cos(a)*.47,.05+Math.sin(a*2)*.24,Math.sin(a)*.47,.035,.075,.035,energy,ball)}}if(royal){part(head,0,.23,0,.34,.075,.34,accent);for(let i=0;i<5;i++)part(head,(i-2)*.06,.28,0,.035,.10,.05,accent);}
+ }if(!legendary&&(tactical||tech)){part(head,0,.12,.015,.34,.25,.34,armor,humanHead);part(head,0,.065,-.145,.30,.10,.095,tech?accent:[.07,.11,.15]);part(head,0,-.055,-.13,.25,.14,.13,armor);for(let i=0;i<3;i++)part(head,0,-.085+i*.035,-.20,.12,.012,.015,trim,cube);}
+ if(legendary){part(head,0,.065,0,.34,.37,.34,[.035,.045,.065],humanHead);part(head,0,.085,-.153,.29,.065,.055,energy,cube);part(head,0,.085,.153,.24,.035,.035,energy,cube);for(let i=0;i<5;i++){const x=(i-2)*.067;part(head,x,.24+(elite?.035*(2-Math.abs(i-2)):0),0,.035,elite?.14:.08,.07,energy,cube)}part(torso,0,.19,.205,.13,.13,.045,energy,ball);for(let j=0;j<4;j++)part(torso,0,.19+(j-1.5)*.045,.22,.16,.015,.025,energy,cube);for(let j=0;j<8;j++){const a=performance.now()*.002+j*Math.PI/4;part(root,Math.cos(a)*.47,.05+Math.sin(a*2)*.24,Math.sin(a)*.47,.035,.075,.035,energy,ball)}}if(royal){part(head,0,.23,0,.34,.075,.34,accent);for(let i=0;i<5;i++)part(head,(i-2)*.06,.28,0,.035,.10,.05,accent);}
  for(const side of [-1,1]){
- part(head,side*.15,.04,0,.065,.10,.065,skin);part(head,side*.067,.075,-.135,.073,.052,.025,white);part(head,side*.067,.075,-.15,.034,.042,.018,dark);part(head,side*.067,.105,-.143,.067,.012,.018,hair);part(head,side*.15,.04,-.015,.025,.055,.025,[.49,.28,.20]);
- const swing=side*runSwing*(1-air)*(1-tuck), hip=joint(root,side*.125,-.17,0,swing+1.55*tuck+air*(.40+side*.20+.18*rise)+.35*land);
+ if(!legendary){part(head,side*.15,.04,0,.065,.10,.065,skin);part(head,side*.067,.075,-.135,.073,.052,.025,white);part(head,side*.067,.075,-.15,.034,.042,.018,dark);part(head,side*.067,.105,-.143,.067,.012,.018,hair);part(head,side*.15,.04,-.015,.025,.055,.025,[.49,.28,.20]);
+ }const swing=side*runSwing*(1-air)*(1-tuck), hip=joint(root,side*.125,-.17,0,swing+1.55*tuck+air*(.40+side*.20+.18*rise)+.35*land);
  part(hip,0,-.025,0,.23,.22,.25,dark);part(hip,0,-.145,0,.225,.39,.25,dark,humanLimb);part(hip,side*.09,-.13,0,.035,.20,.14,trim,ball);
  for(let i=0;i<4;i++){part(hip,side*.08,-.07-i*.055,.105,.075,.014,.025,[.10,.13,.17],humanLimb);}
  const knee=joint(hip,0,-.30,0,-.18-Math.max(0,-swing)*.95-2.0*tuck-air*(.65-side*.15)-.65*land);
@@ -254,8 +254,8 @@ function renderPlayer(p){
  part(ankle,0,.045,.035,.12,.055,.035,trim,humanBody);
  const shoulder=joint(torso,side*.275,.31,0,-swing*1.12+.95*tuck-air*(.65+.25*rise)+.25*land,side*(.10+.22*air)*(1-tuck));
  part(shoulder,0,0,0,.23,.23,.23,blue);part(shoulder,0,-.11,0,.205,.30,.21,blue,humanLimb);if(tactical||tech||royal){part(shoulder,side*.055,.02,0,.28,.19,.27,armor);part(shoulder,side*.12,.02,.02,.05,.10,.18,accent);}part(shoulder,0,-.17,.085,.16,.025,.035,seam,humanBody);
- if(legendary){part(shoulder,side*.11,.07,0,.25,.12,.32,[.035,.045,.065],humanBody);part(shoulder,side*.16,.10,0,.065,.14,.22,energy,cube)}const elbow=joint(shoulder,0,-.23,0,.78+.65*tuck+.20*air-.15*land);
- part(elbow,0,0,0,.18,.18,.18,blue);part(elbow,0,-.10,0,.17,.26,.18,blue,humanLimb);part(elbow,0,-.20,0,.145,.065,.15,trim);part(elbow,0,-.26,0,.105,.14,.075,skin);part(elbow,-side*.045,-.265,-.025,.035,.075,.045,skin);for(let f=0;f<4;f++)part(elbow,(f-1.5)*.024,-.315,-.012,.025,.065-(f===3?.012:0),.035,skin);
+ if(legendary){part(shoulder,side*.035,.045,0,.25,.17,.26,[.035,.045,.065],humanBody);part(shoulder,side*.13,.065,0,.035,.09,.19,energy,cube)}const elbow=joint(shoulder,0,-.23,0,.78+.65*tuck+.20*air-.15*land);
+ part(elbow,0,0,0,.18,.18,.18,blue);part(elbow,0,-.10,0,.17,.26,.18,blue,humanLimb);part(elbow,0,-.20,0,.145,.065,.15,trim);if(legendary){part(elbow,0,-.12,0,.20,.24,.20,armor,humanLimb);part(elbow,0,-.12,.10,.10,.14,.025,accent,cube)}part(elbow,0,-.26,0,.105,.14,.075,legendary?dark:skin);part(elbow,-side*.045,-.265,-.025,.035,.075,.045,legendary?dark:skin);for(let f=0;f<4;f++)part(elbow,(f-1.5)*.024,-.315,-.012,.025,.065-(f===3?.012:0),.035,legendary?dark:skin);
  }
  if(p.dizzy>0){for(let i=0;i<5;i++){let t=p.time*5+i*Math.PI*2/5,x=p.x+Math.cos(t)*.49,z=-p.z+Math.sin(t)*.49,y=p.y+(active?.95:1.92);for(let j=0;j<4;j++)box(x,y,z,.22,.045,.045,[1,.85,.08],0,t+j*Math.PI/4)}}
 }
