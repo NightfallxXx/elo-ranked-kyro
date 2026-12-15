@@ -131,9 +131,11 @@ function obstacleZ(o,t){
  continue;
  }
  const h=o.type==='low'?elevation+C.barrierHeight:o.type==='ramp'?C.trainHeight*Math.max(0,Math.min(1,rel1/6)):C.trainHeight;
- const rampStep=o.type==='ramp'&&onTop&&p.y>=h-.22&&rel1>=0;
+ const rampStep=o.type==='ramp'&&onTop&&p.vy<=0&&oldY>=C.trainHeight*Math.max(0,Math.min(1,rel0/6))-.08&&p.y>=h-.24&&rel1>=0;
  const landing=oldY>=h-.025&&p.vy<=0;
  if(onTop&&(rampStep||landing||p.y>=h-.025)){floor=Math.max(floor,h);continue}
+ if(o.type==='ramp'&&rel1<0&&p.y>=0&&p.vy<=0)continue;
+ if((o.type==='train'||o.type==='ramp')&&p.grounded&&oldY>=h-.04&&p.vy<=0&&p.y>=h-.08){if(onTop)floor=Math.max(floor,h);continue;}
  if(p.y<h-.025&&!impact(p,o))return false;
  }
  if(p.y<=floor&&p.vy<=0){p.y=floor;p.vy=0;p.grounded=true}else p.grounded=false;
@@ -258,7 +260,7 @@ B(0,Y,0,2,H,.30,scarlet);
 for(const side of [-1,1]){B(side*.98,h/2,0,.13,h,.15,steel);B(side*.98,.045,0,.14,.09,.30,dark);B(side*.94,Y,0,.10,H,.34,dark);B(side*.98,h-.035,0,.13,.07,.17,steel);}
 for(const edge of [b+.035,h-.035])B(0,edge,0,1.90,.07,.35,bright);
 for(const face of [-1,1]){const f=face*.156;B(0,Y,f,1.76,H*.76,.012,[.57,.045,.035]);for(let i=-2;i<=2;i++){B(i*.33,Y,f+face*.009,.13,Math.min(H*.66,.46),.012,reflect,-.48);}for(const side of [-1,1]){for(const yy of [b+.09,h-.09]){B(side*.85,yy,f+face*.012,.055,.055,.016,steel);}B(side*.79,h-.10,f+face*.012,.10,.07,.016,[1,.68,.12]);}B(0,b+.045,f+face*.01,1.5,.025,.014,dark);}
-return} let start=0;if(o.type==='ramp'){for(let i=0;i<12;i++){let h=(i+1)*C.trainHeight/12;box(x,h/2,z-i*.5-.25,2.1,h,.51,metal)}start=6}renderTrain(x,z-start,d-start,o);}
+return} let start=0;if(o.type==='ramp'){for(let i=0;i<60;i++){let h=(i+1)*C.trainHeight/60;box(x,h/2,z-i*.1-.05,2.1,h,.101,metal)}start=6}renderTrain(x,z-start,d-start,o);}
 // Purely visual train geometry, within the original collision envelope.
 function renderTrain(x,z,len,o){
  const H=C.trainHeight, mid=z-len/2, palette=[[.15,.36,.63],[.65,.18,.19],[.15,.48,.43],[.58,.60,.65]], body=palette[Math.abs(Math.floor(o.z*7+o.lane))%palette.length], steel=[.55,.60,.65], dark=[.065,.085,.11], glass=[.075,.18,.25], trim=[.82,.86,.89];
