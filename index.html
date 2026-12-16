@@ -79,6 +79,16 @@ while(nextChunk*C.chunk<s+C.drawDistance){
  }
  // Mandatory jump or roll on the reserved lane; separated from lane transitions and other hazards.
  if(window.kyroCustomRule==='hardcore'){add(safe,12,r()<.5?'low':'high');add(safe,23,r()<.5?'low':'high');add(safe,34,r()<.5?'low':'high');}else {const variation=randomFor(i*7919+173),v=variation();const entry=14+Math.floor(variation()*4);if(v<.48||window.kyroCustomRule==='no_jump'||window.kyroCustomRule==='no_slide'){add(safe,entry,'ramp',6);add(safe,entry+6,'train',9+Math.floor(variation()*3));}else if(v<.76){add(safe,entry,variation()<.5?'low':'high');add(safe,26,'ramp',6);add(safe,32,'train',5);}else{add(safe,entry,'ramp',6);add(safe,entry+6,'train',7);add(safe,33,variation()<.5?'low':'high');}}
+ // Occasional long trains, bounded by the next chunk's entry corridor.
+ for(const lane of [A,B]){
+ const longR=randomFor(i*13007+lane*37+819),train=objects.slice(first).find(o=>o.lane===lane&&o.type==='train'&&!o.moving&&o.z-base<=19);
+ if(!train||longR()>=.40)continue;
+ const target=Math.min(36-(train.z-base),22+Math.floor(longR()*8));
+ if(target<=train.length)continue;
+ const end=train.z+target;
+ if(objects.slice(first).some(o=>o!==train&&o.lane===lane&&o.type!=='coin'&&o.z>=train.z&&o.z<end+2))continue;
+ train.length=target;
+ }
  // Dense deterministic coin rows, preserving the safe lane.
  for(const lane of [A,B]){
   const pattern=Math.floor(r()*4);let k=0;
