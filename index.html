@@ -1147,4 +1147,4 @@ else if(view==='sanctions'){for(const v of data){const row=acRow(el,v.username+'
 else for(const v of data)acRow(el,new Date(v.created_at).toLocaleString()+' · '+v.action+' · '+JSON.stringify(v.details));if(Array.isArray(data)&&!data.length)acRow(el,'Aucun résultat')}
 $('acStatus').textContent=''}catch(e){if(epoch===acEpoch)$('acStatus').textContent=e.message}}
 for(const [v,l] of [['dashboard','Dashboard'],['players','Joueurs'],['sanctions','Sanctions'],['chat','Chat'],['announcement','Annonces'],['maintenance','Maintenance'],['logs','Logs']])acButton($('acTabs'),l,()=>acLoad(v)).dataset.view=v;acNav.onclick=()=>{if(acAllowed){tab('admincenter');acLoad('dashboard')}};setInterval(acPoll,5000);acPoll();
-</script></html>
+</script><script src="./kyro-custom-matches.js"></script></html>
