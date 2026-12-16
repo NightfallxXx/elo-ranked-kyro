@@ -370,6 +370,33 @@ function farmScenery(side,z,p){
  draw(matrix(side*25,2.5,-z,2.6,5,2.6),[.55,.57,.56],ball);B(25,2.1,0,2.3,4.2,2.3,[.58,.59,.56]);
  }else if(n%3===0){for(let j=0;j<2;j++){let x=9+j*2.1;draw(matrix(side*x,.67,-z+2,1.65,1.35,1.35,0,Math.PI/2),[.75,.56,.22],ball);for(let d of [-.35,.35])B(x,.68,2+d,1.55,1.1,.045,[.54,.38,.15]);}}
  else if(n%3===1){let x=11+r()*3;B(x,1.5,0,.38,3,.38,wood);for(let j=0;j<3;j++)draw(matrix(side*(x+(j-1)*.7),3.1+r()*.5,-z+(r()-.5),2.6,2.1,2.4),[.19+r()*.09,.36+r()*.10,.12],ball);}
+ if(n%5===2){
+ const green=[.18,.39,.12],yellow=[.79,.65,.16],rubber=[.075,.08,.075],steel=[.25,.28,.27],glass=[.23,.39,.43];
+ const x=10.4;
+ B(x,.88,0,1.35,.32,3.2,steel);
+ B(x,1.36,-.77,1.12,.78,1.62,green);
+ B(x,1.77,-.77,1.18,.12,1.65,[.25,.48,.16]);
+ B(x,1.28,-1.62,.92,.58,.12,steel);
+ for(let t of [-1,1]){
+ B(x+t*.38,1.55,-1.70,.22,.20,.09,[.96,.89,.64]);
+ for(let [d,rad,w] of [[.98,.83,.47],[-1.03,.49,.33]]){
+ let wx=x+t*.79;
+ draw(matrix(side*wx,rad,-z+d,rad*2,w,rad*2,0,Math.PI/2),rubber,scenicCylinder);
+ draw(matrix(side*(wx+t*w*.51),rad,-z+d,rad*1.04,.07,rad*1.04,0,Math.PI/2),yellow,scenicCylinder);
+ if(near)for(let k=0;k<12;k++){let ang=k*Math.PI/6;B(wx,rad+Math.cos(ang)*rad*.94,d+Math.sin(ang)*rad*.94,w+.035,.10,.10,[.12,.13,.12],ang);}
+ }
+ B(x+t*.67,1.68,.98,.48,.13,1.52,green);
+ for(let d of [.20,1.30])B(x+t*.53,2.14,d,.10,1.28,.10,steel);
+ B(x+t*.55,2.17,.75,.045,.85,.98,glass);
+ B(x+t*.72,.78,.28,.38,.09,.38,steel);
+ }
+ B(x,1.55,.75,1.16,.22,1.18,green);
+ B(x,2.18,.19,1.04,.86,.06,glass);B(x,2.18,1.31,1.04,.86,.06,glass);
+ B(x,2.83,.75,1.38,.16,1.46,green);
+ B(x+.40,2.99,.98,.18,.18,.18,[.94,.48,.08]);
+ B(x-.48,2.05,-.65,.10,1.15,.10,steel);B(x-.48,2.65,-.72,.14,.08,.23,steel);
+ B(x,.58,1.79,.36,.15,.45,steel);
+ }
  if(n%2===0)draw(matrix(side*40,1.2,-z,17,3.2,15),[.29,.40,.19],ball);
 }
 
