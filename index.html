@@ -69,7 +69,14 @@ while(nextChunk*C.chunk<s+C.drawDistance){
  // At a safe-lane change reserve the entry corridor for both lanes.
  const previousSafe=i?safeLane(i-1):safe;
  const first=objects.length,pool=pools[tier];
- patterns[pool[Math.floor(r()*pool.length)]]();
+ // Generate independent lane layouts rather than replaying fixed templates.
+ for(const lane of [A,B]){
+ const layout=r(),start=9+Math.floor(r()*5);
+ if(layout<.28){const len=9+Math.floor(r()*10);add(lane,start,'train',len,i>3&&r()<.35);if(start+len+4<33)add(lane,start+len+4,r()<.5?'low':'high');}
+ else if(layout<.52){add(lane,start,'ramp',6);const len=7+Math.floor(r()*9);add(lane,start+6,'train',len);if(start+6+len+4<34)add(lane,start+6+len+4,r()<.5?'low':'high');}
+ else if(layout<.76){add(lane,start,r()<.5?'low':'high');const z=start+7+Math.floor(r()*4);add(lane,z,'train',Math.min(34-z,8+Math.floor(r()*7)),false);}
+ else{let z=start;while(z<33){add(lane,z,r()<.5?'low':'high');z+=8+Math.floor(r()*6);}}
+ }
  // Mandatory jump or roll on the reserved lane; separated from lane transitions and other hazards.
  if(window.kyroCustomRule==='hardcore'){add(safe,12,r()<.5?'low':'high');add(safe,23,r()<.5?'low':'high');add(safe,34,r()<.5?'low':'high');}else {const variation=randomFor(i*7919+173),v=variation();const entry=14+Math.floor(variation()*4);if(v<.48||window.kyroCustomRule==='no_jump'||window.kyroCustomRule==='no_slide'){add(safe,entry,'ramp',6);add(safe,entry+6,'train',9+Math.floor(variation()*3));}else if(v<.76){add(safe,entry,variation()<.5?'low':'high');add(safe,26,'ramp',6);add(safe,32,'train',5);}else{add(safe,entry,'ramp',6);add(safe,entry+6,'train',7);add(safe,33,variation()<.5?'low':'high');}}
  // Dense deterministic coin rows, preserving the safe lane.
