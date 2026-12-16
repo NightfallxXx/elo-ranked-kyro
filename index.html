@@ -100,7 +100,7 @@ while(nextChunk*C.chunk<s+C.drawDistance){
  // Keep the first and last metres clear for lane transitions.
  // Moving trains shift backwards at most seven metres.
 }
-objects=objects.filter(o=>o.z+o.length>s-35)
+objects=objects.filter(o=>o.z+o.length>s-35&&!o.collected&&!(window.kyroCustomRule==='no_jump'&&o.type==='low')&&!(window.kyroCustomRule==='no_slide'&&o.type==='high'))
 }function resetWorld(){objects=[];nextChunk=0;let v=document.querySelector('#seed').value.trim();if(v!=='')seed=Number(v)|0;else{do{seed=crypto.getRandomValues(new Int32Array(1))[0]}while(seed===lastSeed)}lastSeed=seed;generate(0);objects=objects.filter(o=>o.z-(o.moving?7:0)-.7>=10)}
 
 </script><script>
@@ -115,7 +115,7 @@ function obstacleZ(o,t){
  // Smooth acceleration and braking, bounded to preserve chunk transitions.
  const travel=7, duration=2*travel/speed, u=Math.min(1,elapsed/duration);
  return o.z-travel*(u-Math.sin(2*Math.PI*u)/(2*Math.PI));
-}function surface(o,z,t){let a=z-obstacleZ(o,t);if(a<0||a>o.length)return 0;if(o.type==='ramp')return C.trainHeight*Math.min(1,a/6);return o.type==='train'?C.trainHeight:0}function impact(p,o){let center=o.lane*C.lane,edge=(o.type==='low'||o.type==='high'?1.05:1.10)+.23,overlap=edge-Math.abs(p.x-center);if(overlap>0&&overlap<=C.grazeOverlap&&p.dizzy<=0){let side=Math.sign(p.x-center)||1, target=center+side*(edge+.025);if(Math.abs(target)<=C.lane){p.x=target;p.vx=0;p.lane=Math.max(-1,Math.min(1,Math.round(target/C.lane)));p.dizzy=C.dizzyTime;return true}}p.death=p.dizzy>0?'Deuxième collision':'Collision frontale';return false}function collide(p,oldZ,oldY,dt){
+}function surface(o,z,t){let a=z-obstacleZ(o,t);if(a<0||a>o.length)return 0;if(o.type==='ramp')return C.trainHeight*Math.min(1,a/6);return o.type==='train'?C.trainHeight:0}function impact(p,o){if(window.kyroCustomRule==='hardcore'){p.death='Collision hardcore';return false;}let center=o.lane*C.lane,edge=(o.type==='low'||o.type==='high'?1.05:1.10)+.23,overlap=edge-Math.abs(p.x-center);if(overlap>0&&overlap<=C.grazeOverlap&&p.dizzy<=0){let side=Math.sign(p.x-center)||1, target=center+side*(edge+.025);if(Math.abs(target)<=C.lane){p.x=target;p.vx=0;p.lane=Math.max(-1,Math.min(1,Math.round(target/C.lane)));p.dizzy=C.dizzyTime;return true}}p.death=p.dizzy>0?'Deuxième collision':'Collision frontale';return false}function collide(p,oldZ,oldY,dt){
  let floor=0;const radius=.23, height=p.roll>0?C.rollHeight:C.height;
  // Resolve walkable ramp support before testing other obstacle faces.
  if(p.vy<=0){for(const a of objects){if(a.type!=='ramp')continue;const az=obstacleZ(a,p.time),prev=obstacleZ(a,Math.max(0,p.time-dt)),rel=p.z-az,oldRel=oldZ-prev,ax=Math.abs(p.x-a.lane*C.lane);if(ax>=1.10||rel<0||rel>a.length+radius||oldRel< -radius)continue;const oldH=C.trainHeight*Math.max(0,Math.min(1,oldRel/6)),newH=C.trainHeight*Math.max(0,Math.min(1,rel/6));if((p.grounded&&oldY>=oldH-.16)||(oldY>=oldH-.06&&p.y<=newH&&p.y>=newH-.35)){floor=Math.max(floor,newH);p.y=Math.max(p.y,newH);}}}
@@ -128,7 +128,7 @@ function obstacleZ(o,t){
  if(o.type==='coin'){
  const angle=p.time*2.6+z*.13,rx=Math.hypot(.30*Math.cos(angle),.10*Math.sin(angle)),rz=Math.hypot(.30*Math.sin(angle),.10*Math.cos(angle));
  const dx=Math.max(0,x-.15),dz=Math.max(0,lo,-hi),dy=Math.max(0,p.y+.04-o.y,o.y-(p.y+C.height-.06));
- if((dx/rx)**2+(dz/(rz+.06))**2+(dy/.28)**2<1){p.death='Pièce touchée';return false}continue;
+ if((dx/rx)**2+(dz/(rz+.06))**2+(dy/.28)**2<1){if(window.kyroCustomRule&&window.kyroCustomRule!=='no_coins'){if(!o.collected){o.collected=true;p.customCoins=(p.customCoins||0)+1;}continue;}p.death='Pièce touchée';return false}continue;
  }
  const barrier=o.type==='low'||o.type==='high',half=barrier?1.05:1.10, elevation=barrier&&o.y===C.trainHeight?C.trainHeight:0;
  if(elevation&&p.y+height<=elevation)continue;
@@ -168,13 +168,13 @@ function obstacleZ(o,t){
 }
 
 </script><script>
-function newPlayer(){return {x:0,y:0,z:0,lane:0,vx:0,vy:0,jumpQueued:0,coyote:0,stride:0,land:0,visualRoll:0,visualSwing:0,visualTilt:0,visualAir:0,visualRise:0,roll:0,dizzy:0,speed:C.startSpeed,time:0,grounded:true}}function tick(p,dt){for(let a of actions.splice(0)){record.push([Math.round(p.time/C.step),a]);if(a==='left')p.lane=Math.max(-1,p.lane-1);if(a==='right')p.lane=Math.min(1,p.lane+1);if(a==='jump')p.jumpQueued=C.jumpBuffer;if(a==='roll'){p.roll=C.rollTime;if(!p.grounded)p.vy=-C.fastFall}}if(p.grounded)p.coyote=Math.max(p.coyote,C.coyoteTime);else p.coyote=Math.max(0,p.coyote-dt);if(p.jumpQueued>0&&(p.grounded||p.coyote>0)){p.vy=C.jump;p.grounded=false;p.coyote=0;p.roll=0;p.jumpQueued=0}p.jumpQueued=Math.max(0,p.jumpQueued-dt);let oldZ=p.z,oldY=p.y,wasGrounded=p.grounded,dx=p.lane*C.lane-p.x;// Critically damped lateral motion, integrated at the fixed physics step.
+function newPlayer(){return {x:0,y:0,z:0,lane:0,vx:0,vy:0,jumpQueued:0,coyote:0,stride:0,land:0,visualRoll:0,visualSwing:0,visualTilt:0,visualAir:0,visualRise:0,roll:0,dizzy:0,speed:C.startSpeed,time:0,grounded:true}}function tick(p,dt){for(let a of actions.splice(0)){if((window.kyroCustomRule==='no_jump'&&a==='jump')||(window.kyroCustomRule==='no_slide'&&a==='roll'))continue;record.push([Math.round(p.time/C.step),a]);if(a==='left')p.lane=Math.max(-1,p.lane-1);if(a==='right')p.lane=Math.min(1,p.lane+1);if(a==='jump')p.jumpQueued=C.jumpBuffer;if(a==='roll'){p.roll=C.rollTime;if(!p.grounded)p.vy=-C.fastFall}}if(p.grounded)p.coyote=Math.max(p.coyote,C.coyoteTime);else p.coyote=Math.max(0,p.coyote-dt);if(p.jumpQueued>0&&(p.grounded||p.coyote>0)){p.vy=C.jump;p.grounded=false;p.coyote=0;p.roll=0;p.jumpQueued=0}p.jumpQueued=Math.max(0,p.jumpQueued-dt);let oldZ=p.z,oldY=p.y,wasGrounded=p.grounded,dx=p.lane*C.lane-p.x;// Critically damped lateral motion, integrated at the fixed physics step.
 let omega=26, target=p.lane*C.lane, error=p.x-target, decay=Math.exp(-omega*dt), q=p.vx+omega*error;
 let nextError=(error+q*dt)*decay, nextVelocity=(p.vx-omega*q*dt)*decay;
 p.x=Math.max(-C.lane,Math.min(C.lane,target+nextError));p.vx=nextVelocity;
 if((p.x===-C.lane&&p.vx<0)||(p.x===C.lane&&p.vx>0)){p.vx=0}
 if(Math.abs(target-p.x)<.004&&Math.abs(p.vx)<.1){p.x=target;p.vx=0}
-p.time+=dt;p.dizzy=Math.max(0,p.dizzy-dt);p.speed=Math.min(C.maxSpeed,p.speed+C.acceleration*dt);p.z+=p.speed*dt;p.roll=Math.max(0,p.roll-dt);p.vy-=C.gravity*dt;p.y+=p.vy*dt;generate(p.z);let alive=collide(p,oldZ,oldY,dt);if(alive&&p.grounded&&p.jumpQueued>0){p.vy=C.jump;p.grounded=false;p.coyote=0;p.roll=0;p.jumpQueued=0;}p.land=!wasGrounded&&p.grounded?1:Math.max(0,p.land-dt*7);p.stride+=p.speed*dt*1.1;let blend=1-Math.exp(-21*dt);p.visualRoll+=((p.roll>0?1:0)-p.visualRoll)*blend;p.visualSwing+=((p.grounded?Math.sin(p.stride)*.8:(p.vy>0?.55:.25))-p.visualSwing)*blend;p.visualTilt+=(Math.max(-.28,Math.min(.28,-p.vx/C.sideSpeed*.24))-p.visualTilt)*blend;p.visualAir+=((p.grounded?0:1)-p.visualAir)*(1-Math.exp(-22*dt));p.visualRise+=(Math.max(-1,Math.min(1,p.vy/C.jump))-p.visualRise)*blend;return alive}
+p.time+=dt;p.dizzy=Math.max(0,p.dizzy-dt);p.speed=Math.min(C.maxSpeed*(window.kyroCustomRule==='speed_rush'?1.3:1),p.speed+C.acceleration*dt*(window.kyroCustomRule==='speed_rush'?1.6:1));p.z+=p.speed*dt;p.roll=Math.max(0,p.roll-dt);p.vy-=C.gravity*dt;p.y+=p.vy*dt;generate(p.z);let alive=collide(p,oldZ,oldY,dt);if(alive&&p.grounded&&p.jumpQueued>0){p.vy=C.jump;p.grounded=false;p.coyote=0;p.roll=0;p.jumpQueued=0;}p.land=!wasGrounded&&p.grounded?1:Math.max(0,p.land-dt*7);p.stride+=p.speed*dt*1.1;let blend=1-Math.exp(-21*dt);p.visualRoll+=((p.roll>0?1:0)-p.visualRoll)*blend;p.visualSwing+=((p.grounded?Math.sin(p.stride)*.8:(p.vy>0?.55:.25))-p.visualSwing)*blend;p.visualTilt+=(Math.max(-.28,Math.min(.28,-p.vx/C.sideSpeed*.24))-p.visualTilt)*blend;p.visualAir+=((p.grounded?0:1)-p.visualAir)*(1-Math.exp(-22*dt));p.visualRise+=(Math.max(-1,Math.min(1,p.vy/C.jump))-p.visualRise)*blend;return alive&&!(window.kyroCustomRule==='time_attack'&&p.time>=60)}
 
 </script><script>
 function pose(p){return {swing:p.visualSwing,tilt:p.visualTilt,rolling:p.roll>0}}
