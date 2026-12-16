@@ -71,7 +71,7 @@ while(nextChunk*C.chunk<s+C.drawDistance){
  const first=objects.length,pool=pools[tier];
  patterns[pool[Math.floor(r()*pool.length)]]();
  // Mandatory jump or roll on the reserved lane; separated from lane transitions and other hazards.
- if(window.kyroCustomRule==='hardcore'){add(safe,12,r()<.5?'low':'high');add(safe,23,r()<.5?'low':'high');add(safe,34,r()<.5?'low':'high');}else if(i>0){add(safe,19,r()<.5?'low':'high');if(tier>=2)add(safe,32,r()<.5?'low':'high');if(tier>=4&&i%3===0)add(safe,8,'low');}
+ if(window.kyroCustomRule==='hardcore'){add(safe,12,r()<.5?'low':'high');add(safe,23,r()<.5?'low':'high');add(safe,34,r()<.5?'low':'high');}else if(i>0){const variation=randomFor(i*7919+173),v=variation();if(v<.28){/* clear reserved lane */}else if(v<.52){add(safe,16+Math.floor(variation()*8),variation()<.5?'low':'high');}else if(v<.72){add(safe,23,variation()<.5?'low':'high');}else if(v<.88){add(safe,10,'ramp',6);add(safe,16,'train',14);}else if(tier>=2){add(safe,15,variation()<.5?'low':'high');add(safe,31,variation()<.5?'low':'high');}}
  // Dense deterministic coin rows, preserving the safe lane.
  for(const lane of [A,B]){
   const pattern=Math.floor(r()*4);let k=0;
