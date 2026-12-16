@@ -305,7 +305,19 @@ B(0,Y,0,2,H,.30,scarlet);
 for(const side of [-1,1]){B(side*.98,h/2,0,.13,h,.15,steel);B(side*.98,.045,0,.14,.09,.30,dark);B(side*.94,Y,0,.10,H,.34,dark);B(side*.98,h-.035,0,.13,.07,.17,steel);}
 for(const edge of [b+.035,h-.035])B(0,edge,0,1.90,.07,.35,bright);
 for(const face of [-1,1]){const f=face*.156;B(0,Y,f,1.76,H*.76,.012,[.57,.045,.035]);for(let i=-2;i<=2;i++){B(i*.33,Y,f+face*.009,.13,Math.min(H*.66,.46),.012,reflect,-.48);}for(const side of [-1,1]){for(const yy of [b+.09,h-.09]){B(side*.85,yy,f+face*.012,.055,.055,.016,steel);}B(side*.79,h-.10,f+face*.012,.10,.07,.016,[1,.68,.12]);}B(0,b+.045,f+face*.01,1.5,.025,.014,dark);}
-return} let start=0;if(o.type==='ramp'){for(let i=0;i<30;i++){let h=(i+1)*C.trainHeight/30;box(x,h/2,z-i*.2-.1,2.1,h,.201,metal)}start=6}if(d>start+.01)renderTrain(x,z-start,d-start,o);}
+return} let start=0;if(o.type==='ramp'){
+ const H=C.trainHeight,steps=15,depth=6/steps,steel=[.29,.34,.40],tread=[.43,.49,.54],dark=[.12,.16,.20],edge=[.79,.65,.23];
+ for(let i=0;i<steps;i++){
+ const h=(i+1)*H/steps,zz=z-(i+.5)*depth;
+ box(x,h/2,zz,2.1,h,depth+.001,dark);
+ box(x,h-.035,zz,2.08,.07,depth,tread);
+ box(x,h-.085,zz+depth*.46,2.08,.10,.035,steel);
+ box(x,h+.002,zz+depth*.39,1.94,.008,.045,edge);
+ if(o.z-p.z<65)for(let k=0;k<5;k++)box(x,h+.003,zz-depth*.30+k*depth*.12,1.84,.008,.014,[.22,.27,.31]);
+ for(const side of [-1,1]){box(x+side*1.025,h*.5,zz,.045,h,depth,steel);box(x+side*.98,h-.025,zz,.085,.05,depth,[.58,.63,.66]);}
+ }
+ start=6
+ }if(d>start+.01)renderTrain(x,z-start,d-start,o);}
 // Purely visual train geometry, within the original collision envelope.
 function renderTrain(x,z,len,o){
  const H=C.trainHeight, mid=z-len/2, palette=[[.15,.36,.63],[.65,.18,.19],[.15,.48,.43],[.58,.60,.65]], body=palette[Math.abs(Math.floor(o.z*7+o.lane))%palette.length], steel=[.55,.60,.65], dark=[.065,.085,.11], glass=[.075,.18,.25], trim=[.82,.86,.89];
