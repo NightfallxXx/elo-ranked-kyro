@@ -126,7 +126,7 @@ function obstacleZ(o,t){
 }function surface(o,z,t){let a=z-obstacleZ(o,t);if(a<0||a>o.length)return 0;if(o.type==='ramp')return C.trainHeight*Math.min(1,a/6);return o.type==='train'?C.trainHeight:0}function impact(p,o){if(window.kyroCustomRule==='hardcore'){p.death='Collision hardcore';return false;}let center=o.lane*C.lane,edge=(o.type==='low'||o.type==='high'?1.05:1.10)+.17,overlap=edge-Math.abs(p.x-center);if(overlap>0&&overlap<=C.grazeOverlap&&p.dizzy<=0){let side=Math.sign(p.x-center)||1, target=center+side*(edge+.025);if(Math.abs(target)<=C.lane){p.x=target;p.vx=0;p.lane=Math.max(-1,Math.min(1,Math.round(target/C.lane)));p.dizzy=C.dizzyTime;return true}}p.death=p.dizzy>0?'Deuxième collision':'Collision frontale';return false}function collide(p,oldZ,oldY,dt){
  let floor=0;const radius=.17, height=p.roll>0?C.rollHeight:C.height;
  // Resolve walkable ramp support before testing other obstacle faces.
- if(p.vy<=0){for(const a of objects){if(a.type!=='ramp')continue;const az=obstacleZ(a,p.time),prev=obstacleZ(a,Math.max(0,p.time-dt)),rel=p.z-az,oldRel=oldZ-prev,ax=Math.abs(p.x-a.lane*C.lane);if(ax>=1.10||rel<0||rel>a.length+radius||oldRel< -radius)continue;const oldH=C.trainHeight*Math.max(0,Math.min(1,oldRel/6)),newH=C.trainHeight*Math.max(0,Math.min(1,rel/6));if((p.grounded&&oldY>=oldH-.16)||(oldY>=oldH-.06&&p.y<=newH&&p.y>=newH-.35)){floor=Math.max(floor,newH);p.y=Math.max(p.y,newH);}}}
+ if(p.vy<=0){for(const a of objects){if(a.type!=='ramp')continue;const az=obstacleZ(a,p.time),prev=obstacleZ(a,Math.max(0,p.time-dt)),rel=p.z-az,oldRel=oldZ-prev,ax=Math.abs(p.x-a.lane*C.lane);if(ax>=1.10||rel<0||rel>a.length+radius)continue;const oldH=C.trainHeight*Math.max(0,Math.min(1,oldRel/6)),newH=C.trainHeight*Math.max(0,Math.min(1,rel/6));if((p.grounded&&oldY>=oldH-.20)||(oldY>=oldH-.10&&p.y<=newH&&p.y>=newH-.40)){floor=Math.max(floor,newH);p.y=Math.max(p.y,newH);}}}
 
  for(const o of objects){
  if(o.z+o.length<oldZ-2||o.z-(o.moving?7:0)>p.z+2)continue;
@@ -155,6 +155,9 @@ function obstacleZ(o,t){
  const rampPrev=C.trainHeight*Math.max(0,Math.min(1,rel0/6));
  const rampStep=o.type==='ramp'&&onTop&&p.vy<=0&&oldY>=rampPrev-.12&&p.y>=h-.30;
  if(o.type==='ramp'&&rel1<0)continue;
+ // Walkable stairs: resolve support before treating the rising face as a wall.
+ if(o.type==='ramp'&&onTop&&p.vy<=0&&oldY>=rampPrev-.20&&p.y>=h-.40){floor=Math.max(floor,h);p.y=Math.max(p.y,h);continue;}
+ if(o.type==='train'&&onTop&&p.vy<=0&&oldY>=h-.20&&objects.some(a=>a.type==='ramp'&&a.lane===o.lane&&Math.abs(a.z+a.length-z)<.08&&oldZ>=z-1.0&&oldZ<=z+.25)){floor=Math.max(floor,h);p.y=Math.max(p.y,h);continue;}
  if(o.type==='ramp'&&onTop&&p.vy<=0&&floor>=h-.001&&p.y>=h-.001)continue;
  if(o.type==='train'&&p.vy<=0&&floor>=h-.001&&p.y>=h-.001)continue;
  if(o.type==='ramp'&&rel1>back&&oldY>=h-.15&&p.vy<=0)continue;
