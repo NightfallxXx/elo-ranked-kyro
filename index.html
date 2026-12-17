@@ -9,11 +9,11 @@ const C={lane:2.8,startSpeed:12,maxSpeed:29,acceleration:.24,sideSpeed:18,sideAc
 const canvas=document.querySelector('canvas'), gl=canvas.getContext('webgl',{antialias:true});
 if(!gl)throw Error('WebGL indisponible');
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
-let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,'attribute vec3 p; attribute vec3 n; uniform mat4 m,v; varying vec3 normal; varying float depth; void main(){vec4 q=v*m*vec4(p,1.);gl_Position=q;depth=q.w;normal=normalize(mat3(m)*vec3(n.x/dot(m[0].xyz,m[0].xyz),n.y/dot(m[1].xyz,m[1].xyz),n.z/dot(m[2].xyz,m[2].xyz)));}'));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,'precision mediump float; uniform vec3 color; uniform vec3 fogColor; uniform vec3 lightDir,ambientLight,sunTint; uniform float tunnelShade; uniform float playerOpacity; varying vec3 normal; varying float depth; void main(){vec3 N=normalize(normal);float sun=max(0.,dot(N,normalize(lightDir)));float sky=.5+.5*N.y;vec3 lit=color*(ambientLight*(.72+.28*sky)+sunTint*sun*.62);float rim=pow(1.-abs(N.z),3.)*.075;lit+=color*rim;float tunnel=1.-.38*tunnelShade;lit*=tunnel;gl_FragColor=vec4(mix(clamp(lit,0.,1.),fogColor,smoothstep(45.,150.,depth)),playerOpacity);}'));gl.linkProgram(prog);gl.useProgram(prog);
+let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,'attribute vec3 p; attribute vec3 n; uniform mat4 m,v; varying vec3 normal; varying float depth; void main(){vec4 q=v*m*vec4(p,1.);gl_Position=q;depth=q.w;normal=normalize(mat3(m)*vec3(n.x/dot(m[0].xyz,m[0].xyz),n.y/dot(m[1].xyz,m[1].xyz),n.z/dot(m[2].xyz,m[2].xyz)));}'));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,'precision mediump float; uniform vec3 color; uniform vec3 fogColor; uniform vec3 lightDir,ambientLight,sunTint; uniform float tunnelShade; uniform float playerOpacity; uniform float materialGlow; varying vec3 normal; varying float depth; void main(){vec3 N=normalize(normal);float sun=max(0.,dot(N,normalize(lightDir)));float sky=.5+.5*N.y;vec3 lit=color*(ambientLight*(.72+.28*sky)+sunTint*sun*.62);float rim=pow(1.-abs(N.z),3.)*.075;lit+=color*rim;float tunnel=1.-.38*tunnelShade;lit*=tunnel;lit=mix(lit,color,materialGlow);gl_FragColor=vec4(mix(clamp(lit,0.,1.),fogColor,smoothstep(45.,150.,depth)),playerOpacity);}'));gl.linkProgram(prog);gl.useProgram(prog);
 const mul=(a,b)=>{let r=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[i*4+j]+=a[k*4+j]*b[i*4+k];return r};
 function matrix(x,y,z,w=1,h=1,d=1,rx=0,rz=0){let a=Math.cos(rx),b=Math.sin(rx),c=Math.cos(rz),s=Math.sin(rz);return new Float32Array([c*w,s*w,0,0,-s*a*h,c*a*h,b*h,0,s*b*d,-c*b*d,a*d,0,x,y,z,1])}
 function mesh(sphere=false){let a=[];function tri(p,q,r,n){for(let v of [p,q,r])a.push(...v,...(n||v))}if(sphere){for(let i=0;i<24;i++)for(let j=0;j<32;j++){let f=(i,j)=>{let t=i*Math.PI/24,u=j*Math.PI/16;return [.5*Math.sin(t)*Math.cos(u),.5*Math.cos(t),.5*Math.sin(t)*Math.sin(u)]};let p=f(i,j),q=f(i+1,j),r=f(i+1,j+1),s=f(i,j+1);tri(p,q,r);tri(p,r,s)}}else{for(let k=0;k<3;k++)for(let sign of [-1,1]){let n=[0,0,0];n[k]=sign;let f=(u,v)=>{let p=[0,0,0];p[k]=sign*.5;p[(k+1)%3]=u*.5;p[(k+2)%3]=v*.5;return p};tri(f(-1,-1),f(1,-1),f(1,1),n);tri(f(-1,-1),f(1,1),f(-1,1),n)}}let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {buf,count:a.length/6}}
-let cube=mesh(),ball=mesh(true),loc={};for(let k of ['m','v','color','fogColor','lightDir','ambientLight','sunTint','tunnelShade','playerOpacity'])loc[k]=gl.getUniformLocation(prog,k);let ap=gl.getAttribLocation(prog,'p'),an=gl.getAttribLocation(prog,'n'),lastMesh;
+let cube=mesh(),ball=mesh(true),loc={};for(let k of ['m','v','color','fogColor','lightDir','ambientLight','sunTint','tunnelShade','playerOpacity','materialGlow'])loc[k]=gl.getUniformLocation(prog,k);let ap=gl.getAttribLocation(prog,'p'),an=gl.getAttribLocation(prog,'n'),lastMesh;
 let renderOpacity=1;
 function draw(m,color,shape=cube){gl.uniform1f(loc.playerOpacity,renderOpacity);if(lastMesh!==shape){gl.bindBuffer(gl.ARRAY_BUFFER,shape.buf);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(an);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,24,12);lastMesh=shape}gl.uniformMatrix4fv(loc.m,false,m);gl.uniform3fv(loc.color,color);gl.drawArrays(gl.TRIANGLES,0,shape.count)}
 function box(x,y,z,w,h,d,c,rx=0,rz=0){draw(matrix(x,y,z,w,h,d,rx,rz),c)}
@@ -635,7 +635,145 @@ function animationPose(p){
   if(p.dizzy>0){for(let i=0;i<5;i++){let t=p.time*5+i*Math.PI*2/5,x=p.x+Math.cos(t)*.49,z=-p.z+Math.sin(t)*.49,y=p.y+(active?.95:1.92);for(let j=0;j<4;j++)box(x,y,z,.22,.045,.045,[1,.85,.08],0,t+j*Math.PI/4)}}
  }
 
+
+ // INFERNO V2 — molten obsidian exoskeleton with emissive fractures and animated embers.
+ const infernoPlate=kageBevel([[-.30,-.50],[.24,-.50],[.49,-.13],[.43,.30],[.12,.50],[-.35,.39],[-.49,.03]],.16);
+ const infernoHelm=kageBevel([[-.19,-.50],[.19,-.50],[.40,-.18],[.5,.20],[.29,.50],[-.29,.50],[-.5,.20],[-.40,-.18]],.15);
+ const infernoShard=kageBevel([[-.44,-.50],[.42,-.50],[.28,.05],[-.02,.50],[-.24,.14]],.10);
+ function infernoHornMesh(from,to){
+  const curve=[[0,0,0,.043],[.047,.015,-.004,.041],[.103,.052,0,.033],[.146,.110,.006,.025],[.164,.170,.015,.013],[.157,.228,.027,.001]];
+  return kageGeometry(tri=>{
+   const rings=curve.map(([x,y,z,r],i)=>{const a=curve[Math.max(0,i-1)],b=curve[Math.min(curve.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);return Array.from({length:8},(_,k)=>{const t=k*Math.PI/4;return [x-dy/l*r*Math.cos(t),y+dx/l*r*Math.cos(t),z+r*Math.sin(t)]});});
+   for(let j=from;j<to;j++)for(let i=0;i<8;i++){const k=(i+1)%8;tri(rings[j][i],rings[j][k],rings[j+1][k]);tri(rings[j][i],rings[j+1][k],rings[j+1][i]);}
+  });
+ }
+ const infernoHornDark=infernoHornMesh(0,3),infernoHornHeat=infernoHornMesh(3,5);
+ function infernoFissureMesh(width,z){
+  const paths=[[[-.28,.40],[-.06,.20],[-.19,.04],[.13,-.15],[.035,-.37]],[[.10,.40],[-.06,.20]],[[-.19,.04],[-.37,-.13]],[[.13,-.15],[.34,-.03]],[[.035,-.37],[.26,-.40]]];
+  return kageGeometry(tri=>{for(const path of paths)for(let i=1;i<path.length;i++){
+   const [x,y]=path[i-1],[X,Y]=path[i],l=Math.hypot(X-x,Y-y),dx=-(Y-y)*width/(2*l),dy=(X-x)*width/(2*l);
+   const p=[x+dx,y+dy,z],q=[x-dx,y-dy,z],r=[X-dx,Y-dy,z],t=[X+dx,Y+dy,z];tri(p,q,r);tri(p,r,t);
+  }});
+ }
+ const infernoFissureRim=infernoFissureMesh(.075,0),infernoFissureCore=infernoFissureMesh(.028,.08);
+ function renderInferno(p){
+  const {active,tuck,spin,land,air,rise,swing:runSwing,lean,bob}=animationPose(p);
+  const root=matrix(p.x,p.y+.88-.52*tuck-.13*land+bob,-p.z,1,1,1,spin-.09*(1-tuck)-.12*land+.10*air*rise,(1-tuck)*lean+(p.dizzy>0?Math.sin(p.time*18)*.13:0));
+  const joint=(parent,x,y,z,rx=0,rz=0)=>mul(parent,matrix(x,y,z,1,1,1,rx,rz));
+  const part=(parent,x,y,z,w,h,d,c,shape=infernoPlate,rx=0,rz=0)=>draw(mul(parent,matrix(x,y,z,w,h,d,rx,rz)),c,shape);
+  const glowing=[];
+  const glow=(parent,x,y,z,w,h,d,c,shape=infernoPlate,rx=0,rz=0)=>glowing.push([mul(parent,matrix(x,y,z,w,h,d,rx,rz)),c,shape]);
+  const t=Number.isFinite(p.time)?p.time:0,pulse=.85+.15*Math.sin(t*5.2);
+  const obsidian=[.043,.037,.046],dark=[.088,.069,.077],basalt=[.18,.136,.139],rim=[.29,.115,.065],coal=[.25,.069,.036],ember=[.95,.16+.065*pulse,.025],lava=[1,.43+.15*pulse,.055],core=[1,.83+.14*pulse,.27];
+  const fissure=(parent,x,y,z,w,h,side=1,rz=0)=>{
+   glow(parent,x,y,z,w,h,.025*side,ember,infernoFissureRim,0,rz);
+   glow(parent,x,y,z,w,h,.025*side,core,infernoFissureCore,0,rz);
+  };
+  const torso=joint(root,0,0,0,-.35*tuck-.18*land+.08*air*rise);
+  // Sculpted volcanic armour over a charcoal flexible suit.
+  part(torso,0,.14,0,.49,.59,.35,obsidian,humanBody);
+  part(torso,0,-.11,0,.43,.20,.31,obsidian,humanBody);
+  part(torso,0,.42,0,.17,.16,.17,coal,humanLimb);
+  part(torso,0,.205,-.116,.47,.35,.17,coal,kageChest);
+  part(torso,0,.144,.137,.45,.42,.19,coal,kageChest);
+  for(const side of [-1,1]){
+   // Two mirror-faceted slabs with deep lava fractures on front and back.
+   part(torso,side*.116,.215,-.202,side*.218,.263,.077,basalt,infernoPlate,0,side*.07);
+   part(torso,side*.106,.16,.229,side*.208,.338,.075,dark,infernoPlate,0,-side*.055);
+   fissure(torso,side*.116,.215,-.244,side*.204,.24,-1,side*.07);
+   fissure(torso,side*.106,.16,.271,side*.187,.31,1,-side*.055);
+   part(torso,side*.183,.12,.02,.062,.28,.26,dark,kagePlate,0,side*.1);
+   part(torso,side*.153,.029,-.176,.10,.12,.069,rim,infernoPlate,0,side*.16);
+   glow(torso,side*.15,.039,-.214,.072,.013,.012,lava,kagePlate,0,side*.20);
+  }
+  for(let i=0;i<3;i++){part(torso,0,.064-i*.049,-.169,.28-i*.025,.055,.074,dark,kageChest);glow(torso,0,.046-i*.049,-.21,.19-i*.016,.010,.009,ember,kagePlate);}
+  // Molten reactor at the heart and a matching furnace seal on the back.
+  for(const face of [-1,1]){
+   const z=face*(face===1?.269:.25),y=face===1?.18:.23;
+   part(torso,0,y,z,.135,.133,.036,obsidian,kagePlate,0,Math.PI/4);
+   glow(torso,0,y,z+face*.020,.096,.096,.013,ember,kagePlate,0,Math.PI/4);
+   glow(torso,0,y,z+face*.029,.065,.065,.009,lava,kagePlate,0,Math.PI/4);
+   glow(torso,0,y,z+face*.036,.036,.036,.005,core,kagePlate,0,Math.PI/4);
+  }
+  part(torso,0,-.105,0,.45,.079,.335,obsidian,kagePlate);
+  part(torso,0,-.106,-.184,.134,.065,.04,rim,kagePlate);
+  glow(torso,0,-.107,-.207,.072,.030,.01,lava,kagePlate);
+  // Sculpted demonic helmet: swept horns, molten visor and angular chin guard.
+  const head=mul(joint(torso,0,.49,0,.45*tuck+.12*land-.10*air*rise),matrix(0,0,0,1.08,1.08,1.08));
+  part(head,0,.063,0,.335,.365,.329,obsidian,humanHead);
+  part(head,0,.102,.018,.365,.30,.34,dark,humanHead);
+  part(head,0,.068,-.125,.311,.275,.145,basalt,infernoHelm);
+  part(head,0,.100,-.205,.287,.070,.022,obsidian,kageVisor);
+  glow(head,0,.101,-.220,.258,.042,.014,ember,kageVisor);
+  glow(head,0,.101,-.229,.229,.018,.009,core,kageVisor);
+  part(head,0,-.051,-.144,.237,.153,.115,dark,infernoHelm);
+  part(head,0,-.048,-.211,.148,.074,.022,obsidian,infernoHelm);
+  for(let i=0;i<3;i++)glow(head,0,-.027-i*.017,-.227,.10-i*.013,.007,.006,ember,kagePlate);
+  for(const side of [-1,1]){
+   part(head,side*.119,.011,-.163,.09,.13,.073,basalt,infernoPlate,0,-side*.24);
+   glow(head,side*.12,.028,-.204,.065,.012,.008,lava,kagePlate,0,side*.57);
+   part(head,side*.137,.071,.016,.06,.24,.21,dark,infernoPlate);
+   part(head,side*.088,.180,-.092,.085,.072,.072,rim,kagePlate,0,side*.20);
+   part(head,side*.087,.18,-.099,side*1.04,1.08,1.05,obsidian,infernoHornDark);
+   glow(head,side*.087,.18,-.099,side*1.04,1.08,1.05,lava,infernoHornHeat);
+   glow(head,side*.101,.19,-.13,.027,.059,.011,ember,kagePlate,0,side*.25);
+  }
+  part(head,0,.182,-.159,.088,.079,.039,coal,kagePlate,0,.785);
+  glow(head,0,.182,-.184,.043,.045,.009,core,kagePlate,0,.785);
+  glow(head,0,.104,.188,.021,.123,.012,ember,kagePlate);
+  part(head,0,.028,.16,.20,.09,.081,dark,kagePlate);
+  glow(head,0,.027,.207,.10,.012,.01,lava,kagePlate);
+  // Limbs, layered shoulder shards and scorched power gauntlets.
+  for(const side of [-1,1]){
+   const swing=side*runSwing*(1-air)*(1-tuck);
+   const hip=joint(root,side*.125,-.17,0,swing+1.55*tuck+air*(.40+side*.20+.18*rise)+.35*land);
+   part(hip,0,-.12,0,.23,.38,.245,obsidian,humanLimb);
+   part(hip,0,-.13,-.103,.193,.24,.10,dark,infernoPlate,0,side*.10);
+   fissure(hip,0,-.13,-.16,.16,.19,-1,side*.10);
+   part(hip,side*.045,-.13,.098,.16,.19,.075,basalt,infernoPlate,0,-side*.10);
+   glow(hip,side*.055,-.13,.142,.024,.12,.011,ember,kagePlate,0,-side*.10);
+   const knee=joint(hip,0,-.30,0,-.18-Math.max(0,-swing)*.95-2.0*tuck-air*(.65-side*.15)-.65*land);
+   part(knee,0,-.11,0,.19,.35,.21,obsidian,humanLimb);
+   part(knee,0,-.013,-.092,.194,.155,.105,coal,infernoPlate);
+   part(knee,0,-.147,-.098,.177,.223,.078,basalt,infernoPlate);
+   fissure(knee,0,-.147,-.143,.15,.19,-1);
+   glow(knee,0,-.019,-.153,.076,.044,.014,lava,kagePlate,0,.785);
+   part(knee,0,-.14,.097,.15,.21,.062,dark,kagePlate);
+   glow(knee,side*.030,-.14,.136,.025,.13,.009,lava,kagePlate,0,side*.14);
+   const ankle=joint(knee,0,-.29,0,.12+.5*tuck+.15*air+.18*land);
+   part(ankle,0,-.025,-.065,.228,.15,.335,obsidian,kagePlate);
+   part(ankle,0,-.075,-.065,.232,.045,.34,coal,kagePlate);
+   glow(ankle,0,-.055,-.065,.234,.015,.33,ember,kagePlate);
+   part(ankle,0,-.025,-.205,.18,.082,.08,basalt,infernoPlate);
+   glow(ankle,0,-.020,-.25,.106,.017,.009,lava,kagePlate);
+   const shoulder=joint(torso,side*.255,.30,0,-swing*1.12+.95*tuck-air*(.65+.25*rise)+.25*land,side*(.10+.22*air)*(1-tuck));
+   part(shoulder,0,-.087,0,.212,.30,.22,obsidian,humanLimb);
+   part(shoulder,side*.030,.033,0,.270,.20,.285,basalt,infernoPlate,0,side*.20);
+   part(shoulder,side*.12,.092,.012,.10,.19,.145,dark,infernoShard,0,side*.45);
+   glow(shoulder,side*.13,.097,.09,.043,.099,.009,ember,infernoShard,0,side*.45);
+   for(let i=0;i<3;i++){const y=-.043-i*.055;part(shoulder,side*.067,y,0,.19-i*.014,.067,.25,dark,infernoPlate,0,side*.14);for(const z of [-.134,.134])glow(shoulder,side*.067,y-.018,z,.146-i*.012,.013,.011,ember,kagePlate);}
+   const elbow=joint(shoulder,0,-.23,0,.78+.65*tuck+.20*air-.15*land);
+   part(elbow,0,-.09,0,.178,.27,.19,obsidian,humanLimb);
+   part(elbow,0,-.10,-.064,.176,.20,.14,basalt,infernoPlate);
+   fissure(elbow,0,-.10,-.142,.148,.17,-1);
+   part(elbow,0,-.10,.069,.156,.17,.09,dark,infernoPlate);
+   glow(elbow,0,-.105,.12,.049,.10,.009,ember,kagePlate);
+   part(elbow,0,-.19,0,.17,.061,.18,coal,kagePlate);
+   part(elbow,0,-.255,0,.13,.145,.12,obsidian,humanLimb);
+   part(elbow,0,-.255,-.061,.12,.082,.032,dark,kagePlate);
+   part(elbow,-side*.053,-.24,-.01,.04,.08,.065,obsidian,humanLimb);
+   for(let f=0;f<4;f++)part(elbow,(f-1.5)*.026,-.298,-.007,.023,.052,.043,obsidian,kagePlate);
+  }
+  // Small non-colliding embers, driven by animation time rather than gameplay physics.
+  for(let i=0;i<7;i++){const a=i*2.399+t*.8,phase=(t*.55+i*.19)%1,r=.34+.065*phase,sz=.015*(1-.5*phase);glow(torso,Math.cos(a)*r,-.15+phase*.70,Math.sin(a)*r,sz,sz*1.7,sz,i%3===0?core:ember,infernoShard,0,a);}
+  // One uniform change for the entire emissive batch; restore shared renderer for every other skin and world mesh.
+  gl.uniform1f(loc.materialGlow,1);
+  try{for(const item of glowing)draw(...item);}finally{gl.uniform1f(loc.materialGlow,0);}
+  if(p.dizzy>0){for(let i=0;i<5;i++){let a=p.time*5+i*Math.PI*2/5,x=p.x+Math.cos(a)*.49,z=-p.z+Math.sin(a)*.49,y=p.y+(active?.95:1.92);for(let j=0;j<4;j++)box(x,y,z,.22,.045,.045,[1,.85,.08],0,a+j*Math.PI/4)}}
+ }
+
 function renderPlayer(p,skinName=chosenSkin){
+ if(skinName==='Inferno'){renderInferno(p);return;}
  if(skinName===ONI_SKIN){renderOni(p);return;}
  if(skinName===NINJA_SKIN){renderNinja(p);return;}
  if(skinName===ADMIN_SKIN){renderKage(p);return;}
@@ -949,7 +1087,7 @@ let record=[];function saveReplay(p){store.set('lastReplay',{seed,step:C.step,co
 const ADMIN_SKIN='Kage Imperial',NINJA_SKIN='Yoru Reaper',ONI_SKIN='Oni Eclipse';let adminSkinAccount=null;
  function isAdminSkin(name){return name===ADMIN_SKIN||name===NINJA_SKIN||name===ONI_SKIN;}
  function adminSkinAllowed(){return adminSkinAccount!==null&&adminSkinAccount===rankUser?.id;}
- let legendaryElo=-1;const legendaryReq={'Crimson Phantom':3000,'Celestial God':3500};const skinColors={'Crimson Phantom':[.22,.025,.045],'Celestial God':[.025,.18,.42],KYRO:[.035,.30,.85],Crimson:[.85,.08,.15],Emerald:[.04,.65,.32],Frost:[.65,.85,.98],Shadow:[.12,.13,.19],Titan:[.35,.39,.45],Cyber:[.22,.08,.52],Desert:[.68,.48,.25],Royal:[.36,.16,.60],Phantom:[.18,.48,.55],Inferno:[.83,.24,.055],Arctic:[.78,.82,.86],[ADMIN_SKIN]:[.22,.065,.43],[NINJA_SKIN]:[.12,.07,.23],[ONI_SKIN]:[.63,.40,.18]};let chosenSkin=store.get('skin','KYRO');if(isAdminSkin(chosenSkin))chosenSkin='KYRO';let career=store.get('career',{games:0,total:0,time:0,history:[]});
+ let legendaryElo=-1;const legendaryReq={'Crimson Phantom':3000,'Celestial God':3500};const skinColors={'Crimson Phantom':[.22,.025,.045],'Celestial God':[.025,.18,.42],KYRO:[.035,.30,.85],Crimson:[.85,.08,.15],Emerald:[.04,.65,.32],Frost:[.65,.85,.98],Shadow:[.12,.13,.19],Titan:[.35,.39,.45],Cyber:[.22,.08,.52],Desert:[.68,.48,.25],Royal:[.36,.16,.60],Phantom:[.18,.48,.55],Inferno:[.95,.20,.025],Arctic:[.78,.82,.86],[ADMIN_SKIN]:[.22,.065,.43],[NINJA_SKIN]:[.12,.07,.23],[ONI_SKIN]:[.63,.40,.18]};let chosenSkin=store.get('skin','KYRO');if(isAdminSkin(chosenSkin))chosenSkin='KYRO';let career=store.get('career',{games:0,total:0,time:0,history:[]});
 let previous=null,p=newPlayer(),mode='menu',best=store.get('bestNoCoins',0),last=performance.now(),acc=0,fps=0;const menu=document.querySelector('#menu');function start(){mapChoice=document.querySelector("#mapChoice").value;lobby.hidden=true;hud.hidden=false;document.querySelector('header').hidden=false;p=newPlayer();previous=null;actions=[];record=[];camX=camY=acc=0;camState=null;resetWorld();mode='run';menu.hidden=true}function togglePause(){if(mode==='run'){mode='pause';menu.hidden=false;message.textContent='Partie en pause';play.textContent='REPRENDRE'}else if(mode==='pause'){mode='run';menu.hidden=true;acc=0}}function finish(){mode='dead';best=Math.max(best,Math.floor(p.z));store.set('bestNoCoins',best);saveReplay(p);career.games++;career.total+=Math.floor(p.z);career.time+=p.time;career.history.unshift({distance:Math.floor(p.z),time:p.time,reason:p.death||'Collision'});career.history=career.history.slice(0,20);store.set('career',career);menu.hidden=false;message.textContent=(p.death||'Collision')+' • '+Math.floor(p.z)+' m • Record '+best+' m';play.textContent='REJOUER'}play.onclick=()=>mode==='pause'?togglePause():start();pause.onclick=togglePause;settings.onclick=()=>options.hidden=!options.hidden;resetWorld();
 const lobby=document.createElement('section');lobby.id='lobby';lobby.innerHTML=`<div class="brand"><img class="kyro-logo" src="/Logo%20gaming%20Kyro%20n%C3%A9on%20bleu.png" alt="KYRO">KYRO <span>/ RANKED</span> <small>ALPHA 1.7.3</small></div><nav><button data-tab="home">JOUER</button><button data-tab="locker">CASIER</button><button data-tab="career">CARRIÈRE</button><button data-tab="settings">PARAMÈTRES</button></nav><div class="panel" data-panel="home"><small>MODE SOLO • NO COINS</small><h1>ELO RANKED<br><em>KYRO.</em></h1><p>Parcours infini. Évite les pièces et dépasse ton record.</p><input type="hidden" id="mapChoice" value="random"><button class="launch" id="launch">JOUER — PRACTICE</button><p>1V1 privé disponible dans le menu.</p></div><div class="panel" data-panel="locker" hidden><small>PERSONNALISATION</small><h2>Mon casier</h2><p>Choisis ta tenue. Aucun effet sur les performances.</p><div class="tiles" id="skins"></div></div><div class="panel" data-panel="career" hidden><small>STATISTIQUES SOLO</small><h2>Ma carrière</h2><div id="careerStats"></div></div><div class="panel" data-panel="settings" hidden><h2>Paramètres</h2><div id="lobbyOptions"></div></div>`;document.body.append(lobby);document.querySelector('#lobbyOptions').append(options);options.hidden=false;settings.hidden=true;
 function tab(name){for(let b of lobby.querySelectorAll('[data-tab]'))b.classList.toggle('active',b.dataset.tab===name);for(let el of lobby.querySelectorAll('[data-panel]'))el.hidden=el.dataset.panel!==name;if(name==='locker')scheduleLockerPortraits();if(name==='career'){let el=document.querySelector('#careerStats');el.innerHTML=`<div class="tiles"><div class="tile">Record<strong>${best} m</strong></div><div class="tile">Parties terminées<strong>${career.games}</strong></div><div class="tile">Distance totale<strong>${career.total} m</strong></div><div class="tile">Temps de jeu<strong>${Math.floor(career.time/60)} min</strong></div></div><h3>Dernières parties</h3>`;let table=document.createElement('table');table.innerHTML='<tr><th>Distance</th><th>Durée</th><th>Fin</th></tr>';for(let r of career.history){let tr=table.insertRow();for(let v of [r.distance+' m',r.time.toFixed(1)+' s',r.reason])tr.insertCell().textContent=v}el.append(table);if(!career.history.length)el.append('Aucune partie enregistrée depuis cette mise à jour.')}}
@@ -1160,7 +1298,7 @@ let vsOpponent=null,vsTimer=null;
 function vsMe(){return {name:String(activeUser||'Joueur').slice(0,20),skin:raceSkin()}}
 function vsPortrait(el,skin,options={}){
  const w=options.width||240,h=options.height||320,oldSkin=chosenSkin,oldOpacity=renderOpacity,oldMask=gl.getParameter(gl.DEPTH_WRITEMASK),oldFB=gl.getParameter(gl.FRAMEBUFFER_BINDING),oldTex=gl.getParameter(gl.TEXTURE_BINDING_2D),oldRB=gl.getParameter(gl.RENDERBUFFER_BINDING),oldVP=gl.getParameter(gl.VIEWPORT),oldClear=gl.getParameter(gl.COLOR_CLEAR_VALUE),oldDepth=gl.isEnabled(gl.DEPTH_TEST),oldBlend=gl.isEnabled(gl.BLEND);
- const uniforms=['v','fogColor','lightDir','ambientLight','sunTint','tunnelShade','playerOpacity'],saved=uniforms.map(k=>gl.getUniform(prog,loc[k]));
+ const uniforms=['v','fogColor','lightDir','ambientLight','sunTint','tunnelShade','playerOpacity','materialGlow'],saved=uniforms.map(k=>gl.getUniform(prog,loc[k]));
  const fb=gl.createFramebuffer(),tex=gl.createTexture(),depth=gl.createRenderbuffer();
  try{
  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
