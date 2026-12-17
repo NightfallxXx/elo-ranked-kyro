@@ -507,7 +507,136 @@ function animationPose(p){
   if(p.dizzy>0){for(let i=0;i<5;i++){let t=p.time*5+i*Math.PI*2/5,x=p.x+Math.cos(t)*.49,z=-p.z+Math.sin(t)*.49,y=p.y+(active?.95:1.92);for(let j=0;j<4;j++)box(x,y,z,.22,.045,.045,[1,.85,.08],0,t+j*Math.PI/4)}}
  }
 
+
+ // ONI ECLIPSE — porcelain demon mask, contemporary Japanese haori and gilded cyber armour.
+ const oniFace=kageBevel([[-.17,-.50],[.17,-.50],[.39,-.27],[.49,.05],[.45,.32],[.27,.50],[-.27,.50],[-.45,.32],[-.49,.05],[-.39,-.27]],.16);
+ const oniCheek=kageBevel([[-.28,-.5],[.32,-.5],[.5,-.05],[.28,.5],[-.42,.30],[-.50,-.13]],.18);
+ const oniTail=kageBevel([[-.45,-.5],[.35,-.5],[.47,-.16],[.37,.5],[-.35,.5],[-.5,-.17]],.12);
+ const oniFang=kageBevel([[-.06,-.5],[.11,-.39],[.5,.5],[-.5,.5]],.08);
+ function renderOni(p){
+  const {active,tuck,spin,land,air,rise,swing:runSwing,lean,bob}=animationPose(p);
+  const root=matrix(p.x,p.y+.88-.52*tuck-.13*land+bob,-p.z,1,1,1,spin-.09*(1-tuck)-.12*land+.10*air*rise,(1-tuck)*lean+(p.dizzy>0?Math.sin(p.time*18)*.13:0));
+  const joint=(parent,x,y,z,rx=0,rz=0)=>mul(parent,matrix(x,y,z,1,1,1,rx,rz));
+  const part=(parent,x,y,z,w,h,d,c,shape=kagePlate,rx=0,rz=0)=>draw(mul(parent,matrix(x,y,z,w,h,d,rx,rz)),c,shape);
+  const black=[.035,.030,.049],cloth=[.087,.067,.135],lacquer=[.16,.117,.235],purple=[.32,.08,.51],violet=[.68,.22,.98],light=[.92,.58,1],gold=[.78,.53,.19],goldDark=[.42,.27,.11],porcelain=[.83,.80,.89],shadowIvory=[.49,.43,.57];
+  const torso=joint(root,0,0,0,-.35*tuck-.18*land+.08*air*rise);
+  // Tailored sleeveless haori with diagonal embroidered lapels, underarm cloth and fitted cuirass.
+  part(torso,0,.138,0,.49,.59,.35,cloth,ninjaCoat);
+  part(torso,0,-.11,0,.44,.20,.31,black,humanBody);
+  part(torso,0,.35,.01,.43,.12,.27,black,kageChest);
+  part(torso,0,.18,-.116,.43,.34,.16,black,kageChest);
+  for(const side of [-1,1]){
+   part(torso,side*.112,.205,-.199,.20,.225,.055,lacquer,kageChest,0,side*.12);
+   part(torso,side*.16,.205,-.235,.015,.17,.012,gold,kagePlate,0,side*.14);
+   part(torso,side*.19,.095,.007,.055,.29,.26,black,kagePlate,0,side*.10);
+   part(torso,side*.172,.015,-.17,.094,.12,.072,purple,oniCheek,0,side*.12);
+   part(torso,side*.17,.012,-.214,.055,.013,.012,gold,kagePlate,0,side*.12);
+   part(torso,side*.084,.31,-.183,.074,.24,.055,cloth,kagePlate,0,side*.54);
+   part(torso,side*.081,.31,-.216,.014,.23,.012,gold,kagePlate,0,side*.54);
+  }
+  for(let i=0;i<3;i++){part(torso,0,.066-i*.051,-.169,.28-i*.025,.055,.074,lacquer,kageChest);part(torso,0,.047-i*.051,-.211,.21-i*.016,.010,.009,purple,kagePlate);}
+  // Imperial crest and layered obi.
+  part(torso,0,.25,-.245,.082,.081,.033,goldDark,kagePlate,0,.785);
+  part(torso,0,.25,-.267,.055,.055,.012,gold,kagePlate,0,.785);
+  part(torso,0,.25,-.275,.028,.028,.009,light,kagePlate,0,.785);
+  part(torso,0,-.107,0,.46,.085,.34,black,kagePlate);
+  part(torso,0,-.107,-.187,.134,.068,.035,goldDark,kagePlate);
+  part(torso,0,-.107,-.210,.084,.033,.011,gold,kagePlate);
+  // Purple KYRO insignia centered on an inset rear panel; gold embroidered rails frame it.
+  part(torso,0,.145,.143,.43,.40,.195,black,kageChest);
+  for(const side of [-1,1]){
+   part(torso,side*.177,.145,.224,.022,.29,.027,goldDark,kagePlate,0,side*.09);
+   part(torso,side*.177,.145,.242,.009,.22,.010,gold,kagePlate,0,side*.09);
+   part(torso,side*.18,.29,.15,.06,.065,.10,purple,oniCheek);
+  }
+  for(const emblem of adminInsignia)draw(torso,emblem.color,emblem.shape);
+  // Ceramic oni mask, expressive brows and cheeks, curved short gold horns, tied black hair.
+  const head=mul(joint(torso,0,.49,0,.45*tuck+.12*land-.10*air*rise),matrix(0,0,0,1.08,1.08,1.08));
+  part(head,0,.07,0,.32,.35,.31,black,humanHead);
+  part(head,0,.141,.032,.345,.25,.32,black,humanHair);
+  part(head,0,.18,.087,.19,.16,.22,cloth,humanHair);
+  part(head,0,.23,.115,.12,.11,.14,black,humanHair);
+  part(head,0,.207,.10,.138,.025,.146,goldDark,kagePlate);
+  for(const side of [-1,1])part(head,side*.063,.104,.144,.039,.13,.025,cloth,humanLimb,0,side*.25);
+  part(head,0,.198,.18,.066,.015,.013,gold,kagePlate);
+  part(head,0,.062,-.115,.314,.315,.153,porcelain,oniFace);
+  // Dark recessed eye sockets, slanted luminous pupils, angular brows.
+  for(const side of [-1,1]){
+   part(head,side*.075,.111,-.199,.113,.063,.029,black,kageMask,0,side*.25);
+   part(head,side*.072,.107,-.217,.077,.022,.009,violet,kagePlate,0,side*.24);
+   part(head,side*.071,.108,-.223,.049,.008,.006,light,kagePlate,0,side*.24);
+   part(head,side*.083,.153,-.197,.115,.041,.046,porcelain,oniCheek,0,side*.23);
+   part(head,side*.083,.161,-.225,.083,.012,.009,gold,kagePlate,0,side*.23);
+   part(head,side*.112,.017,-.177,.095,.133,.071,shadowIvory,oniCheek,0,-side*.22);
+   part(head,side*.104,.027,-.215,.075,.089,.030,porcelain,oniCheek,0,-side*.30);
+   part(head,side*.111,.021,-.233,.050,.012,.009,purple,kagePlate,0,side*.59);
+   part(head,side*.137,.129,.004,.046,.138,.16,black,oniCheek,0,side*.12);
+   part(head,side*.157,.09,.04,.019,.074,.08,goldDark,kagePlate);
+   // Short sculpted horns differ visibly from Kage's long crescent kabuto.
+   part(head,side*.091,.183,-.098,.070,.062,.059,goldDark,kagePlate,0,side*.13);
+   part(head,side*.092,.18,-.111,side*.46,.58,.68,gold,kageHorn);
+  }
+  part(head,0,.160,-.20,.045,.054,.025,purple,kagePlate,0,.785);
+  part(head,0,.160,-.218,.023,.023,.008,light,kagePlate,0,.785);
+  part(head,0,.039,-.202,.074,.094,.068,porcelain,oniCheek,-.15);
+  part(head,0,-.061,-.19,.206,.091,.063,black,oniFace);
+  part(head,0,-.096,-.202,.164,.044,.055,shadowIvory,oniFace);
+  for(const side of [-1,1]){
+   part(head,side*.077,-.064,-.228,.038,.071,.020,porcelain,oniFang,0,side*.13);
+   part(head,side*.047,-.089,-.222,.028,.046,.018,porcelain,oniFang,0,Math.PI+side*.10);
+  }
+  for(let i=0;i<4;i++)part(head,(i-1.5)*.021,-.047,-.224,.016,.018,.012,porcelain,kagePlate);
+  // Two articulated haori tails: patterned hem and ornamental gold stitches, attached to thighs.
+  for(const side of [-1,1]){
+   const swing=side*runSwing*(1-air)*(1-tuck);
+   const hip=joint(root,side*.125,-.17,0,swing+1.55*tuck+air*(.40+side*.20+.18*rise)+.35*land);
+   part(hip,0,-.12,0,.23,.39,.245,black,humanLimb);
+   const coat=joint(hip,side*.065,-.086,.072,-.10*air+.04*Math.sin((p.time||0)*6+side),side*.09);
+   part(coat,side*.026,-.058,.048,.193,.27,.105,purple,oniTail,0,side*.06);
+   part(coat,side*.026,-.176,.105,.15,.019,.015,gold,kagePlate,0,side*.06);
+   part(coat,side*.079,-.055,.105,.016,.205,.012,goldDark,kagePlate,0,side*.06);
+   for(let i=0;i<3;i++)part(coat,side*.016,-.14+i*.049,.109,.032,.032,.009,gold,kagePlate,0,.785);
+   part(hip,0,-.14,-.111,.174,.21,.067,lacquer,kageChest);
+   part(hip,0,-.14,-.154,.093,.017,.010,goldDark,kagePlate);
+   const knee=joint(hip,0,-.30,0,-.18-Math.max(0,-swing)*.95-2.0*tuck-air*(.65-side*.15)-.65*land);
+   part(knee,0,-.11,0,.19,.35,.21,black,humanLimb);
+   part(knee,0,-.01,-.099,.19,.14,.088,lacquer,kagePlate);
+   part(knee,0,-.013,-.156,.062,.062,.012,gold,kagePlate,0,.785);
+   part(knee,0,-.013,-.165,.032,.032,.009,purple,kagePlate,0,.785);
+   part(knee,0,-.15,-.097,.16,.22,.071,lacquer,kageChest);
+   part(knee,0,-.15,-.143,.025,.16,.013,goldDark,kagePlate);
+   part(knee,0,-.145,.101,.144,.20,.057,cloth,kagePlate);
+   part(knee,side*.034,-.145,.135,.016,.13,.009,purple,kagePlate);
+   part(knee,0,-.20,.136,.07,.012,.009,goldDark,kagePlate);
+   const ankle=joint(knee,0,-.29,0,.12+.5*tuck+.15*air+.18*land);
+   part(ankle,0,-.025,-.065,.225,.15,.33,black,kagePlate);part(ankle,0,-.075,-.065,.231,.045,.335,cloth,kagePlate);
+   part(ankle,0,-.052,-.066,.234,.017,.324,goldDark,kagePlate);
+   part(ankle,0,-.03,-.20,.18,.076,.08,lacquer,kagePlate);
+   part(ankle,0,.038,-.045,.16,.066,.17,purple,kagePlate);
+   const shoulder=joint(torso,side*.257,.30,0,-swing*1.12+.95*tuck-air*(.65+.25*rise)+.25*land,side*(.10+.22*air)*(1-tuck));
+   part(shoulder,0,-.087,0,.211,.30,.22,cloth,humanLimb);
+   // Elegant asymmetrical lacquer shoulder mantles with gilded edges.
+   const mantle=side===-1?.27:.235;
+   part(shoulder,side*.022,.035,0,mantle,.18,.28,lacquer,kageChest,0,side*.23);
+   part(shoulder,side*.022,.073,-.147,.17,.027,.014,gold,kagePlate,0,side*.22);
+   part(shoulder,side*.022,.073,.147,.17,.027,.014,gold,kagePlate,0,side*.22);
+   for(let i=0;i<3;i++){const y=-.037-i*.055;part(shoulder,side*.057,y,0,.19-i*.014,.067,.255,i===0?purple:lacquer,kagePlate,0,side*.11);for(const z of [-.134,.134])part(shoulder,side*.057,y-.018,z,.146-i*.012,.011,.012,goldDark,kagePlate);}
+   const elbow=joint(shoulder,0,-.23,0,.78+.65*tuck+.20*air-.15*land);
+   part(elbow,0,-.09,0,.177,.27,.193,black,humanLimb);
+   part(elbow,0,-.102,-.065,.177,.206,.126,lacquer,kageChest);
+   part(elbow,0,-.096,-.139,.065,.122,.014,goldDark,kagePlate);
+   part(elbow,0,-.096,-.152,.019,.086,.009,light,kagePlate);
+   part(elbow,0,-.184,0,.166,.064,.175,purple,kagePlate);
+   part(elbow,0,-.255,0,.128,.145,.12,black,humanLimb);
+   part(elbow,0,-.254,-.062,.116,.082,.029,lacquer,kagePlate);
+   part(elbow,-side*.053,-.24,-.01,.04,.08,.065,black,humanLimb);
+   for(let f=0;f<4;f++)part(elbow,(f-1.5)*.026,-.297,-.008,.023,.052,.043,black,kagePlate);
+  }
+  if(p.dizzy>0){for(let i=0;i<5;i++){let t=p.time*5+i*Math.PI*2/5,x=p.x+Math.cos(t)*.49,z=-p.z+Math.sin(t)*.49,y=p.y+(active?.95:1.92);for(let j=0;j<4;j++)box(x,y,z,.22,.045,.045,[1,.85,.08],0,t+j*Math.PI/4)}}
+ }
+
 function renderPlayer(p,skinName=chosenSkin){
+ if(skinName===ONI_SKIN){renderOni(p);return;}
  if(skinName===NINJA_SKIN){renderNinja(p);return;}
  if(skinName===ADMIN_SKIN){renderKage(p);return;}
  const blue=skinName==='KYRO'?[.035,.16,.34]:(skinColors[skinName]||skinColors.KYRO), dark=[.055,.075,.105], skin=[.72,.47,.32], white=[.88,.92,.96], hair=[.12,.075,.045], trim=blue.map(v=>v*.55);
@@ -817,14 +946,14 @@ let record=[];function saveReplay(p){store.set('lastReplay',{seed,step:C.step,co
 // Reserved for server-authoritative competitive modes. No simulated online players.
 
 </script><script>
-const ADMIN_SKIN='Kage Imperial',NINJA_SKIN='Yoru Reaper';let adminSkinAccount=null;
- function isAdminSkin(name){return name===ADMIN_SKIN||name===NINJA_SKIN;}
+const ADMIN_SKIN='Kage Imperial',NINJA_SKIN='Yoru Reaper',ONI_SKIN='Oni Eclipse';let adminSkinAccount=null;
+ function isAdminSkin(name){return name===ADMIN_SKIN||name===NINJA_SKIN||name===ONI_SKIN;}
  function adminSkinAllowed(){return adminSkinAccount!==null&&adminSkinAccount===rankUser?.id;}
- let legendaryElo=-1;const legendaryReq={'Crimson Phantom':3000,'Celestial God':3500};const skinColors={'Crimson Phantom':[.22,.025,.045],'Celestial God':[.025,.18,.42],KYRO:[.035,.30,.85],Crimson:[.85,.08,.15],Emerald:[.04,.65,.32],Frost:[.65,.85,.98],Shadow:[.12,.13,.19],Titan:[.35,.39,.45],Cyber:[.22,.08,.52],Desert:[.68,.48,.25],Royal:[.36,.16,.60],Phantom:[.18,.48,.55],Inferno:[.83,.24,.055],Arctic:[.78,.82,.86],[ADMIN_SKIN]:[.22,.065,.43],[NINJA_SKIN]:[.12,.07,.23]};let chosenSkin=store.get('skin','KYRO');if(isAdminSkin(chosenSkin))chosenSkin='KYRO';let career=store.get('career',{games:0,total:0,time:0,history:[]});
+ let legendaryElo=-1;const legendaryReq={'Crimson Phantom':3000,'Celestial God':3500};const skinColors={'Crimson Phantom':[.22,.025,.045],'Celestial God':[.025,.18,.42],KYRO:[.035,.30,.85],Crimson:[.85,.08,.15],Emerald:[.04,.65,.32],Frost:[.65,.85,.98],Shadow:[.12,.13,.19],Titan:[.35,.39,.45],Cyber:[.22,.08,.52],Desert:[.68,.48,.25],Royal:[.36,.16,.60],Phantom:[.18,.48,.55],Inferno:[.83,.24,.055],Arctic:[.78,.82,.86],[ADMIN_SKIN]:[.22,.065,.43],[NINJA_SKIN]:[.12,.07,.23],[ONI_SKIN]:[.63,.40,.18]};let chosenSkin=store.get('skin','KYRO');if(isAdminSkin(chosenSkin))chosenSkin='KYRO';let career=store.get('career',{games:0,total:0,time:0,history:[]});
 let previous=null,p=newPlayer(),mode='menu',best=store.get('bestNoCoins',0),last=performance.now(),acc=0,fps=0;const menu=document.querySelector('#menu');function start(){mapChoice=document.querySelector("#mapChoice").value;lobby.hidden=true;hud.hidden=false;document.querySelector('header').hidden=false;p=newPlayer();previous=null;actions=[];record=[];camX=camY=acc=0;camState=null;resetWorld();mode='run';menu.hidden=true}function togglePause(){if(mode==='run'){mode='pause';menu.hidden=false;message.textContent='Partie en pause';play.textContent='REPRENDRE'}else if(mode==='pause'){mode='run';menu.hidden=true;acc=0}}function finish(){mode='dead';best=Math.max(best,Math.floor(p.z));store.set('bestNoCoins',best);saveReplay(p);career.games++;career.total+=Math.floor(p.z);career.time+=p.time;career.history.unshift({distance:Math.floor(p.z),time:p.time,reason:p.death||'Collision'});career.history=career.history.slice(0,20);store.set('career',career);menu.hidden=false;message.textContent=(p.death||'Collision')+' • '+Math.floor(p.z)+' m • Record '+best+' m';play.textContent='REJOUER'}play.onclick=()=>mode==='pause'?togglePause():start();pause.onclick=togglePause;settings.onclick=()=>options.hidden=!options.hidden;resetWorld();
 const lobby=document.createElement('section');lobby.id='lobby';lobby.innerHTML=`<div class="brand"><img class="kyro-logo" src="/Logo%20gaming%20Kyro%20n%C3%A9on%20bleu.png" alt="KYRO">KYRO <span>/ RANKED</span> <small>ALPHA 1.7.3</small></div><nav><button data-tab="home">JOUER</button><button data-tab="locker">CASIER</button><button data-tab="career">CARRIÈRE</button><button data-tab="settings">PARAMÈTRES</button></nav><div class="panel" data-panel="home"><small>MODE SOLO • NO COINS</small><h1>ELO RANKED<br><em>KYRO.</em></h1><p>Parcours infini. Évite les pièces et dépasse ton record.</p><input type="hidden" id="mapChoice" value="random"><button class="launch" id="launch">JOUER — PRACTICE</button><p>1V1 privé disponible dans le menu.</p></div><div class="panel" data-panel="locker" hidden><small>PERSONNALISATION</small><h2>Mon casier</h2><p>Choisis ta tenue. Aucun effet sur les performances.</p><div class="tiles" id="skins"></div></div><div class="panel" data-panel="career" hidden><small>STATISTIQUES SOLO</small><h2>Ma carrière</h2><div id="careerStats"></div></div><div class="panel" data-panel="settings" hidden><h2>Paramètres</h2><div id="lobbyOptions"></div></div>`;document.body.append(lobby);document.querySelector('#lobbyOptions').append(options);options.hidden=false;settings.hidden=true;
 function tab(name){for(let b of lobby.querySelectorAll('[data-tab]'))b.classList.toggle('active',b.dataset.tab===name);for(let el of lobby.querySelectorAll('[data-panel]'))el.hidden=el.dataset.panel!==name;if(name==='career'){let el=document.querySelector('#careerStats');el.innerHTML=`<div class="tiles"><div class="tile">Record<strong>${best} m</strong></div><div class="tile">Parties terminées<strong>${career.games}</strong></div><div class="tile">Distance totale<strong>${career.total} m</strong></div><div class="tile">Temps de jeu<strong>${Math.floor(career.time/60)} min</strong></div></div><h3>Dernières parties</h3>`;let table=document.createElement('table');table.innerHTML='<tr><th>Distance</th><th>Durée</th><th>Fin</th></tr>';for(let r of career.history){let tr=table.insertRow();for(let v of [r.distance+' m',r.time.toFixed(1)+' s',r.reason])tr.insertCell().textContent=v}el.append(table);if(!career.history.length)el.append('Aucune partie enregistrée depuis cette mise à jour.')}}
-for(let b of lobby.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.tab);function skins(){let el=document.querySelector('#skins');el.replaceChildren();for(let [name,c] of Object.entries(skinColors)){if(isAdminSkin(name)&&!adminSkinAllowed())continue;let b=document.createElement('button');b.className='skin'+(chosenSkin===name?' active':'');let sw=document.createElement('i');sw.className='swatch';sw.style.background='rgb('+c.map(v=>Math.round(v*255)).join(',')+')';b.append(sw, (name===ADMIN_SKIN?'KAGE IMPÉRIAL · ADMIN':name===NINJA_SKIN?'YORU REAPER · ADMIN':name)+(chosenSkin===name?' ✓':''));if(isAdminSkin(name)){b.style.borderColor='#a855f7';b.style.background='linear-gradient(135deg,#351653,#151020)';b.style.color='#e9cdff';}const req=legendaryReq[name];if(req&&legendaryElo<req){b.disabled=true;b.append(document.createElement('br'), '🔒 '+req+' ELO')}b.onclick=async()=>{if(req&&legendaryElo<req)return;if(isAdminSkin(name)){if(!adminSkinAllowed())return;const id=await verifyAdminSkinAccount();updateAdminSkinAccess(id);if(!adminSkinAllowed())return;}chosenSkin=name;store.set('skin',name);skins()};el.append(b)}}skins();function showLobby(){mode='menu';menu.hidden=true;lobby.hidden=false;hud.hidden=true;document.querySelector('header').hidden=true;tab('home');p=newPlayer();previous=null;camX=camY=acc=0;camState=null;resetWorld()}document.querySelector('#launch').onclick=start;document.querySelector('#backLobby').onclick=showLobby;showLobby();function lobbyScene(now){
+for(let b of lobby.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.tab);function skins(){let el=document.querySelector('#skins');el.replaceChildren();for(let [name,c] of Object.entries(skinColors)){if(isAdminSkin(name)&&!adminSkinAllowed())continue;let b=document.createElement('button');b.className='skin'+(chosenSkin===name?' active':'');let sw=document.createElement('i');sw.className='swatch';sw.style.background='rgb('+c.map(v=>Math.round(v*255)).join(',')+')';b.append(sw, (name===ADMIN_SKIN?'KAGE IMPÉRIAL · ADMIN':name===NINJA_SKIN?'YORU REAPER · ADMIN':name===ONI_SKIN?'ONI ECLIPSE · ADMIN':name)+(chosenSkin===name?' ✓':''));if(isAdminSkin(name)){b.style.borderColor='#a855f7';b.style.background='linear-gradient(135deg,#351653,#151020)';b.style.color='#e9cdff';}const req=legendaryReq[name];if(req&&legendaryElo<req){b.disabled=true;b.append(document.createElement('br'), '🔒 '+req+' ELO')}b.onclick=async()=>{if(req&&legendaryElo<req)return;if(isAdminSkin(name)){if(!adminSkinAllowed())return;const id=await verifyAdminSkinAccount();updateAdminSkinAccess(id);if(!adminSkinAllowed())return;}chosenSkin=name;store.set('skin',name);skins()};el.append(b)}}skins();function showLobby(){mode='menu';menu.hidden=true;lobby.hidden=false;hud.hidden=true;document.querySelector('header').hidden=true;tab('home');p=newPlayer();previous=null;camX=camY=acc=0;camState=null;resetWorld()}document.querySelector('#launch').onclick=start;document.querySelector('#backLobby').onclick=showLobby;showLobby();function lobbyScene(now){
  const t=now/1000;frame([0,2.5,-6.2],[0,1.55,1.2],66);
  gl.clearColor(.79,.73,.77,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3fv(loc.fogColor,[.79,.73,.77]);gl.uniform3fv(loc.ambientLight,[.8,.72,.76]);gl.uniform3fv(loc.sunTint,[1,.83,.68]);gl.uniform3fv(loc.lightDir,[.4,.8,-.5]);gl.uniform1f(loc.tunnelShade,0);
  const wood=[.29,.13,.09],red=[.58,.16,.13],cream=[.92,.81,.65],tile=[.15,.20,.25],stone=[.42,.43,.42];
