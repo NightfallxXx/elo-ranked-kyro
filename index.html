@@ -798,7 +798,145 @@ function animationPose(p){
   if(p.dizzy>0){for(let i=0;i<5;i++){let a=p.time*5+i*Math.PI*2/5,x=p.x+Math.cos(a)*.49,z=-p.z+Math.sin(a)*.49,y=p.y+(active?.95:1.92);for(let j=0;j<4;j++)box(x,y,z,.22,.045,.045,[1,.85,.08],0,a+j*Math.PI/4)}}
  }
 
+
+// PRO VECTOR — ranked-exclusive competition suit, with model-space gradient inlays.
+// All meshes are cached once; gradients are built from clipped flat polygons.
+const proColorStops=[[.44,.22,.91],[.82,.60,1],[.20,.87,.75],[.66,1,.31]];
+function proGradientColor(t){const u=Math.max(0,Math.min(1,t))*3,i=Math.min(2,Math.floor(u)),f=u-i;return proColorStops[i].map((v,k)=>v+(proColorStops[i+1][k]-v)*f);}
+function proGradientMesh(polygons,steps=12){
+ const projection=p=>p[0]-.42*p[1],values=polygons.flat().map(projection),min=Math.min(...values),max=Math.max(...values);
+ function cut(poly,bound,sign){const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=sign*(projection(a)-bound),db=sign*(projection(b)-bound);if(da>=-1e-8)out.push(a);if((da>0&&db<0)||(da<0&&db>0)){const t=da/(da-db);out.push(a.map((x,k)=>x+(b[k]-x)*t));}}return out;}
+ const pieces=[];
+ for(let i=0;i<steps;i++){
+  const lo=min+(max-min)*i/steps,hi=min+(max-min)*(i+1)/steps;
+  const shape=kageGeometry(tri=>{for(const poly of polygons){const p=cut(cut(poly,lo,1),hi,-1).map(([x,y])=>[x,y,0]);for(let j=1;j<p.length-1;j++){tri(p[0],p[j],p[j+1]);tri(p[0],p[j+1],p[j]);}}});
+  if(shape.count)pieces.push({shape,t:(i+.5)/steps});
+ }
+ return pieces;
+}
+const proChest=kageBevel([[-.31,-.5],[.31,-.5],[.45,-.18],[.5,.27],[.30,.5],[-.30,.5],[-.5,.27],[-.45,-.18]],.23);
+const proWing=kageBevel([[-.45,-.42],[.15,-.5],[.48,-.17],[.50,.26],[.22,.49],[-.34,.40],[-.50,.10]],.24);
+const proHelmet=kageBevel([[-.24,-.5],[.24,-.5],[.46,-.19],[.48,.21],[.29,.50],[-.29,.50],[-.48,.21],[-.46,-.19]],.22);
+const proLens=kageBevel([[-.50,-.08],[-.27,-.28],[0,-.40],[.27,-.28],[.50,-.08],[.43,.34],[0,.44],[-.43,.34]],.10);
+const proInlay=proGradientMesh([[[-.5,-.05],[-.30,-.26],[0,-.39],[.30,-.26],[.5,-.05],[.45,.31],[0,.40],[-.45,.31]]],14);
+// The rank's angular shield and its stylised P, with the P counter left open.
+const proXY=(x,y)=>[(x-50)/100,(50-y)/100];
+const proShieldOuter=[[50,6],[82,24],[80,63],[50,94],[20,63],[18,24]].map(([x,y])=>proXY(x,y));
+const proShieldInner=proShieldOuter.map(p=>p.map(x=>x*.82));
+const proBadgePolys=proShieldOuter.map((p,i)=>[p,proShieldOuter[(i+1)%6],proShieldInner[(i+1)%6],proShieldInner[i]]);
+for(const p of [
+ [[39,37],[48,37],[43,66],[34,66]],[[48,37],[56,37],[64,44],[58,44],[47,44]],
+ [[58,44],[64,44],[59,55],[55,50]],[[44,50],[55,50],[59,55],[43,55]]
+])proBadgePolys.push(p.map(([x,y])=>proXY(x,y)));
+const proCrest=proGradientMesh(proBadgePolys,16);
+const proCrestPlate=kageBevel(proShieldOuter,.08);
+const proStripe=proGradientMesh([[[-.5,-.5],[.34,-.5],[.5,.5],[-.34,.5]]],8);
+function renderProVector(p){
+ const {active,tuck,spin,land,air,rise,swing:runSwing,lean,bob}=animationPose(p);
+ const root=matrix(p.x,p.y+.88-.52*tuck-.13*land+bob,-p.z,1,1,1,spin-.09*(1-tuck)-.12*land+.10*air*rise,(1-tuck)*lean+(p.dizzy>0?Math.sin(p.time*18)*.13:0));
+ const joint=(parent,x,y,z,rx=0,rz=0)=>mul(parent,matrix(x,y,z,1,1,1,rx,rz));
+ const part=(parent,x,y,z,w,h,d,c,shape=proChest,rx=0,rz=0)=>draw(mul(parent,matrix(x,y,z,w,h,d,rx,rz)),c,shape);
+ const lights=[],light=(parent,x,y,z,w,h,d,c,shape=proChest,rx=0,rz=0)=>lights.push([mul(parent,matrix(x,y,z,w,h,d,rx,rz)),c,shape]);
+ const t=Number.isFinite(p.time)?p.time:0,pulse=.90+.10*Math.sin(t*4.4);
+ const carbon=[.045,.055,.077],fabric=[.073,.081,.11],graphite=[.15,.17,.23],titanium=[.38,.42,.49],pearl=[.68,.74,.83],violet=[.34,.18,.66],teal=[.075,.46,.39],lavender=[.73,.46,1],mint=[.25,.93,.73];
+ const tint=side=>side===-1?lavender:mint,alloy=side=>side===-1?violet:teal;
+ function gradient(parent,x,y,z,w,h,mesh,rz=0){const m=mul(parent,matrix(x,y,z,w,h,1,0,rz));for(const {shape,t} of mesh)lights.push([m,proGradientColor(t).map(a=>a*pulse),shape]);}
+ const torso=joint(root,0,0,0,-.35*tuck-.18*land+.08*air*rise);
+ part(torso,0,.135,0,.49,.59,.345,carbon,humanBody);
+ part(torso,0,-.115,0,.43,.20,.31,fabric,humanBody);
+ part(torso,0,.412,0,.19,.16,.19,graphite,humanLimb);
+ // Slim sculpted breastplate with titanium outer shells and a luminous central shield.
+ for(const face of [-1,1]){
+  const z=face*.18;
+  part(torso,0,.205,z,.475,.363,.13,graphite,proChest);
+  for(const side of [-1,1]){
+   part(torso,side*.123,.238,z+face*.039,side*.22,.19,.105,alloy(side),proWing,0,side*.12);
+   part(torso,side*.14,.283,z+face*.078,side*.185,.097,.022,titanium,proWing,0,side*.17);
+   light(torso,side*.17,.267,z+face*.094,.102,.016,.009,tint(side),proWing,0,side*.22);
+   part(torso,side*.16,.10,z+face*.041,side*.125,.15,.076,carbon,proWing,0,-side*.21);
+   light(torso,side*.16,.10,z+face*.086,.026,.105,.009,tint(side),proWing,0,-side*.21);
+  }
+  const size=face===1?.37:.265;
+  part(torso,0,.21,z+face*.104,size*1.05,size*1.05,.034,carbon,proCrestPlate);
+  gradient(torso,0,.21,z+face*.125,face*size,size,proCrest);
+ }
+ for(let i=0;i<3;i++){part(torso,0,.023-i*.042,-.167,.27-i*.025,.055,.068,graphite,proChest);}
+ part(torso,0,-.104,0,.44,.072,.33,carbon,proChest);
+ part(torso,0,-.105,-.18,.16,.063,.041,titanium,proChest);
+ gradient(torso,0,-.105,-.204,-.105,.024,proStripe);
+ // Low-profile helmet: graphite visor framing, ceramic brow and swept colour-gradient lens.
+ const head=mul(joint(torso,0,.49,0,.45*tuck+.12*land-.10*air*rise),matrix(0,0,0,1.04,1.04,1.04));
+ part(head,0,.061,0,.327,.36,.326,carbon,humanHead);
+ part(head,0,.112,.018,.349,.26,.34,graphite,humanHead);
+ part(head,0,.135,-.096,.31,.137,.17,titanium,proHelmet);
+ part(head,0,.071,-.142,.315,.201,.136,carbon,proHelmet);
+ part(head,0,.092,-.211,.299,.113,.029,graphite,proLens);
+ gradient(head,0,.092,-.237,-.28,.092,proInlay);
+ part(head,0,-.052,-.145,.247,.127,.114,graphite,proHelmet);
+ part(head,0,-.064,-.208,.152,.055,.023,carbon,proHelmet);
+ for(let i=0;i<3;i++)part(head,0,-.048-i*.014,-.223,.083-i*.013,.005,.006,titanium,proChest);
+ for(const side of [-1,1]){
+  part(head,side*.147,.062,.015,.063,.211,.205,alloy(side),proHelmet,0,side*.08);
+  part(head,side*.176,.069,.015,.022,.107,.116,titanium,proHelmet);
+  light(head,side*.187,.070,.015,.006,.071,.085,tint(side),proHelmet);
+  part(head,side*.111,-.009,-.169,.101,.092,.057,titanium,proWing,0,-side*.26);
+  light(head,side*.112,.010,-.202,.063,.010,.008,tint(side),proWing,0,side*.48);
+ }
+ part(head,0,.078,.164,.18,.177,.045,carbon,proHelmet);
+ gradient(head,0,.078,.192,.12,.12,proCrest);
+ // Coordinated armoured sleeves, split kneepads and aerodynamic race boots.
+ for(const side of [-1,1]){
+  const swing=side*runSwing*(1-air)*(1-tuck),a=alloy(side),g=tint(side);
+  const hip=joint(root,side*.124,-.17,0,swing+1.55*tuck+air*(.40+side*.20+.18*rise)+.35*land);
+  part(hip,0,-.12,0,.223,.37,.229,carbon,humanLimb);
+  part(hip,side*.022,-.115,-.097,side*.19,.237,.10,graphite,proWing,0,side*.16);
+  part(hip,side*.049,-.115,-.153,side*.12,.196,.035,a,proWing,0,side*.16);
+  light(hip,side*.06,-.10,-.175,.023,.146,.008,g,proWing,0,side*.18);
+  part(hip,0,-.12,.10,.176,.20,.073,fabric,proChest);
+  const knee=joint(hip,0,-.30,0,-.18-Math.max(0,-swing)*.95-2*tuck-air*(.65-side*.15)-.65*land);
+  part(knee,0,-.112,0,.183,.35,.21,carbon,humanLimb);
+  part(knee,0,-.006,-.102,.196,.147,.10,titanium,proHelmet);
+  light(knee,0,-.003,-.158,.085,.025,.009,g,proWing,0,side*.20);
+  part(knee,0,-.152,-.089,.168,.218,.088,graphite,proChest);
+  part(knee,side*.034,-.149,-.139,side*.097,.192,.036,a,proWing,0,-side*.14);
+  light(knee,side*.044,-.147,-.163,.023,.143,.008,g,proWing,0,-side*.14);
+  part(knee,0,-.135,.098,.152,.218,.063,graphite,proChest);
+  light(knee,side*.032,-.135,.136,.021,.120,.008,g,proWing,0,side*.15);
+  const ankle=joint(knee,0,-.29,0,.12+.5*tuck+.15*air+.18*land);
+  part(ankle,0,-.025,-.066,.222,.149,.335,carbon,proChest);
+  part(ankle,0,-.071,-.066,.235,.047,.345,titanium,proChest);
+  part(ankle,0,-.019,-.198,.19,.077,.089,graphite,proHelmet);
+  light(ankle,0,-.036,-.247,.137,.013,.012,g,proWing);
+  light(ankle,0,-.048,-.066,.23,.015,.33,g,proChest);
+  const shoulder=joint(torso,side*.255,.30,0,-swing*1.12+.95*tuck-air*(.65+.25*rise)+.25*land,side*(.10+.22*air)*(1-tuck));
+  part(shoulder,0,-.086,0,.202,.30,.21,carbon,humanLimb);
+  part(shoulder,side*.038,.042,0,side*.265,.202,.275,graphite,proWing,0,side*.22);
+  part(shoulder,side*.055,.075,0,side*.225,.135,.251,a,proWing,0,side*.24);
+  for(const face of [-1,1]){
+   part(shoulder,side*.052,.092,face*.133,side*.17,.072,.026,pearl,proWing,0,side*.24);
+   light(shoulder,side*.065,.036,face*.145,.155,.018,.010,g,proWing,0,side*.24);
+  }
+  part(shoulder,side*.025,-.11,0,side*.203,.184,.236,graphite,proWing,0,side*.08);
+  const elbow=joint(shoulder,0,-.23,0,.78+.65*tuck+.20*air-.15*land);
+  part(elbow,0,-.09,0,.17,.27,.18,carbon,humanLimb);
+  part(elbow,0,-.105,-.07,.174,.205,.135,graphite,proWing);
+  part(elbow,0,-.10,-.146,.146,.16,.029,a,proWing);
+  light(elbow,0,-.098,-.166,.021,.116,.008,g,proWing,0,side*.30);
+  part(elbow,0,-.106,.084,.162,.178,.070,titanium,proWing);
+  light(elbow,0,-.105,.125,.061,.092,.009,g,proHelmet);
+  part(elbow,0,-.19,0,.17,.056,.184,graphite,proChest);
+  part(elbow,0,-.25,0,.126,.14,.12,carbon,humanLimb);
+  part(elbow,0,-.25,-.064,.115,.072,.030,graphite,proWing);
+  part(elbow,-side*.052,-.24,-.01,.04,.08,.063,carbon,humanLimb);
+  for(let f=0;f<4;f++)part(elbow,(f-1.5)*.026,-.295,-.007,.023,.05,.043,carbon,proChest);
+ }
+ gl.uniform1f(loc.materialGlow,1);
+ try{for(const item of lights)draw(...item);}finally{gl.uniform1f(loc.materialGlow,0);}
+ if(p.dizzy>0){for(let i=0;i<5;i++){let a=p.time*5+i*Math.PI*2/5,x=p.x+Math.cos(a)*.49,z=-p.z+Math.sin(a)*.49,y=p.y+(active?.95:1.92);for(let j=0;j<4;j++)box(x,y,z,.22,.045,.045,[1,.85,.08],0,a+j*Math.PI/4)}}
+}
+
 function renderPlayer(p,skinName=chosenSkin){
+ if(skinName==='PRO Vector'){renderProVector(p);return;}
  if(skinName==='Abyss'){renderInferno(p,true);return;}
  if(skinName==='Inferno'){renderInferno(p);return;}
  if(skinName===ONI_SKIN){renderOni(p);return;}
@@ -1114,7 +1252,7 @@ let record=[];function saveReplay(p){store.set('lastReplay',{seed,step:C.step,co
 const ADMIN_SKIN='Kage Imperial',NINJA_SKIN='Yoru Reaper',ONI_SKIN='Oni Eclipse';let adminSkinAccount=null;
  function isAdminSkin(name){return name===ADMIN_SKIN||name===NINJA_SKIN||name===ONI_SKIN||name==='Abyss';}
  function adminSkinAllowed(){return adminSkinAccount!==null&&adminSkinAccount===rankUser?.id;}
- let legendaryElo=-1;const legendaryReq={Inferno:1000,'Crimson Phantom':3000,'Celestial God':3500};const skinColors={'Crimson Phantom':[.22,.025,.045],'Celestial God':[.025,.18,.42],KYRO:[.035,.30,.85],Crimson:[.85,.08,.15],Emerald:[.04,.65,.32],Frost:[.65,.85,.98],Shadow:[.12,.13,.19],Titan:[.35,.39,.45],Cyber:[.22,.08,.52],Desert:[.68,.48,.25],Royal:[.36,.16,.60],Phantom:[.18,.48,.55],Inferno:[.95,.20,.025],Abyss:[.20,.055,.43],Arctic:[.78,.82,.86],[ADMIN_SKIN]:[.22,.065,.43],[NINJA_SKIN]:[.12,.07,.23],[ONI_SKIN]:[.63,.40,.18]};let chosenSkin=store.get('skin','KYRO');if(isAdminSkin(chosenSkin)||legendaryReq[chosenSkin])chosenSkin='KYRO';let career=store.get('career',{games:0,total:0,time:0,history:[]});
+ let legendaryElo=-1;const legendaryReq={'PRO Vector':4000,Inferno:1000,'Crimson Phantom':3000,'Celestial God':3500};const skinColors={'PRO Vector':[.42,.30,.82],'Crimson Phantom':[.22,.025,.045],'Celestial God':[.025,.18,.42],KYRO:[.035,.30,.85],Crimson:[.85,.08,.15],Emerald:[.04,.65,.32],Frost:[.65,.85,.98],Shadow:[.12,.13,.19],Titan:[.35,.39,.45],Cyber:[.22,.08,.52],Desert:[.68,.48,.25],Royal:[.36,.16,.60],Phantom:[.18,.48,.55],Inferno:[.95,.20,.025],Abyss:[.20,.055,.43],Arctic:[.78,.82,.86],[ADMIN_SKIN]:[.22,.065,.43],[NINJA_SKIN]:[.12,.07,.23],[ONI_SKIN]:[.63,.40,.18]};let chosenSkin=store.get('skin','KYRO');if(isAdminSkin(chosenSkin)||legendaryReq[chosenSkin])chosenSkin='KYRO';let career=store.get('career',{games:0,total:0,time:0,history:[]});
 let previous=null,p=newPlayer(),mode='menu',best=store.get('bestNoCoins',0),last=performance.now(),acc=0,fps=0;const menu=document.querySelector('#menu');function start(){mapChoice=document.querySelector("#mapChoice").value;lobby.hidden=true;hud.hidden=false;document.querySelector('header').hidden=false;p=newPlayer();previous=null;actions=[];record=[];camX=camY=acc=0;camState=null;resetWorld();mode='run';menu.hidden=true}function togglePause(){if(mode==='run'){mode='pause';menu.hidden=false;message.textContent='Partie en pause';play.textContent='REPRENDRE'}else if(mode==='pause'){mode='run';menu.hidden=true;acc=0}}function finish(){mode='dead';best=Math.max(best,Math.floor(p.z));store.set('bestNoCoins',best);saveReplay(p);career.games++;career.total+=Math.floor(p.z);career.time+=p.time;career.history.unshift({distance:Math.floor(p.z),time:p.time,reason:p.death||'Collision'});career.history=career.history.slice(0,20);store.set('career',career);menu.hidden=false;message.textContent=(p.death||'Collision')+' • '+Math.floor(p.z)+' m • Record '+best+' m';play.textContent='REJOUER'}play.onclick=()=>mode==='pause'?togglePause():start();pause.onclick=togglePause;settings.onclick=()=>options.hidden=!options.hidden;resetWorld();
 const lobby=document.createElement('section');lobby.id='lobby';lobby.innerHTML=`<div class="brand"><img class="kyro-logo" src="/Logo%20gaming%20Kyro%20n%C3%A9on%20bleu.png" alt="KYRO">KYRO <span>/ RANKED</span> <small>ALPHA 1.7.3</small></div><nav><button data-tab="home">JOUER</button><button data-tab="locker">CASIER</button><button data-tab="career">CARRIÈRE</button><button data-tab="settings">PARAMÈTRES</button></nav><div class="panel" data-panel="home"><small>MODE SOLO • NO COINS</small><h1>ELO RANKED<br><em>KYRO.</em></h1><p>Parcours infini. Évite les pièces et dépasse ton record.</p><input type="hidden" id="mapChoice" value="random"><button class="launch" id="launch">JOUER — PRACTICE</button><p>1V1 privé disponible dans le menu.</p></div><div class="panel" data-panel="locker" hidden><small>PERSONNALISATION</small><h2>Mon casier</h2><p>Choisis ta tenue. Aucun effet sur les performances.</p><div class="tiles" id="skins"></div></div><div class="panel" data-panel="career" hidden><small>STATISTIQUES SOLO</small><h2>Ma carrière</h2><div id="careerStats"></div></div><div class="panel" data-panel="settings" hidden><h2>Paramètres</h2><div id="lobbyOptions"></div></div>`;document.body.append(lobby);document.querySelector('#lobbyOptions').append(options);options.hidden=false;settings.hidden=true;
 function tab(name){for(let b of lobby.querySelectorAll('[data-tab]'))b.classList.toggle('active',b.dataset.tab===name);for(let el of lobby.querySelectorAll('[data-panel]'))el.hidden=el.dataset.panel!==name;if(name==='locker')scheduleLockerPortraits();if(name==='career'){let el=document.querySelector('#careerStats');el.innerHTML=`<div class="tiles"><div class="tile">Record<strong>${best} m</strong></div><div class="tile">Parties terminées<strong>${career.games}</strong></div><div class="tile">Distance totale<strong>${career.total} m</strong></div><div class="tile">Temps de jeu<strong>${Math.floor(career.time/60)} min</strong></div></div><h3>Dernières parties</h3>`;let table=document.createElement('table');table.innerHTML='<tr><th>Distance</th><th>Durée</th><th>Fin</th></tr>';for(let r of career.history){let tr=table.insertRow();for(let v of [r.distance+' m',r.time.toFixed(1)+' s',r.reason])tr.insertCell().textContent=v}el.append(table);if(!career.history.length)el.append('Aucune partie enregistrée depuis cette mise à jour.')}}
@@ -1146,15 +1284,15 @@ for(let b of lobby.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.ta
   for(const key of lockerPortraitCache.keys())if(!liveKeys.has(key))lockerPortraitCache.delete(key);
   for(const [name,c] of Object.entries(skinColors)){
    const admin=isAdminSkin(name);if(admin&&!adminSkinAllowed())continue;
-   const b=document.createElement('button');b.type='button';b.className='skin'+(chosenSkin===name?' active':'')+(admin?' adminSkin':'');b.setAttribute('aria-pressed',String(chosenSkin===name));
+   const b=document.createElement('button');b.type='button';b.className='skin'+(chosenSkin===name?' active':'')+(admin?' adminSkin':'')+(name==='PRO Vector'?' proSkin':'');b.setAttribute('aria-pressed',String(chosenSkin===name));
    const preview=document.createElement('span');preview.className='skinPreview';preview.dataset.skinName=name;preview.dataset.ready='false';
    preview.style.setProperty('--skin-tint','rgb('+c.map(v=>Math.round(v*255)).join(',')+')');
    const key=lockerPortraitKey(name);if(lockerPortraitCache.has(key))putLockerPortrait(preview,lockerPortraitCache.get(key));else preview.textContent='Chargement…';
    const label=document.createElement('strong');label.className='skinName';label.textContent=name===ADMIN_SKIN?'KAGE IMPÉRIAL':name===NINJA_SKIN?'YORU REAPER':name===ONI_SKIN?'ONI ECLIPSE':name;
    b.append(preview,label);
    const req=legendaryReq[name],locked=!!req&&legendaryElo<req;b.disabled=locked;
-   if(admin||locked||chosenSkin===name||name==='Inferno'){const status=document.createElement('small');status.className='skinStatus';status.textContent=locked?(name==='Inferno'?'🔒 OR · 1 000 ELO':'🔒 '+req+' ELO'):admin?'ADMIN'+(chosenSkin===name?' · ÉQUIPÉ':''):chosenSkin===name?'ÉQUIPÉ':'OR · DÉBLOQUÉ';b.append(status);}
-   b.onclick=async()=>{if(req&&legendaryElo<req)return;if(name==='Inferno'){const id=rankUser?.id;if(!id||!activeUser)return;try{const u=await refreshRank();if(u.id!==id||rankUser?.id!==id||!activeUser||mode!=='menu'||legendaryElo<req)return;}catch{return;}}if(admin){if(!adminSkinAllowed())return;const id=await verifyAdminSkinAccount();updateAdminSkinAccess(id);if(!adminSkinAllowed())return;}chosenSkin=name;store.set('skin',name);skins();};
+   if(admin||locked||chosenSkin===name||name==='Inferno'||name==='PRO Vector'){const status=document.createElement('small');status.className='skinStatus';status.textContent=locked?(name==='Inferno'?'🔒 OR · 1 000 ELO':name==='PRO Vector'?'🔒 PRO · 4 000 ELO':'🔒 '+req+' ELO'):admin?'ADMIN'+(chosenSkin===name?' · ÉQUIPÉ':'') :chosenSkin===name?'ÉQUIPÉ':name==='PRO Vector'?'PRO · DÉBLOQUÉ':'OR · DÉBLOQUÉ';b.append(status);}
+   b.onclick=async()=>{if(req&&legendaryElo<req)return;if(name==='Inferno'||name==='PRO Vector'){const id=rankUser?.id;if(!id||!activeUser)return;try{const u=await refreshRank();if(u.id!==id||rankUser?.id!==id||!activeUser||mode!=='menu'||legendaryElo<req)return;}catch{return;}}if(admin){if(!adminSkinAllowed())return;const id=await verifyAdminSkinAccount();updateAdminSkinAccess(id);if(!adminSkinAllowed())return;}chosenSkin=name;store.set('skin',name);skins();};
    el.append(b);
   }
   scheduleLockerPortraits();
@@ -1888,7 +2026,7 @@ async function challengePoll(){if(challengeBusy||!chatUid||!sb||!challengeIdle()
 async function answerChallenge(accept){if(!pendingChallenge||challengeBusy||!challengeIdle())return;challengeBusy=true;try{const code=check(await sb.rpc('kyro_challenge_answer',{challenge:pendingChallenge.id,accept}));pendingChallenge=null;cn.hidden=true;if(accept){cp.hidden=true;tab('duel');$('inD').value=code;statusD('Défi accepté — connexion…');await new Promise(r=>setTimeout(r,4500));if(!challengeIdle())throw Error('Tu as rejoint une autre partie');await connectRoom(false)}}catch(e){$('cnText').textContent=e.message}finally{challengeBusy=false}}
 $('cnYes').onclick=()=>answerChallenge(true);$('cnNo').onclick=()=>answerChallenge(false);setInterval(challengePoll,1500);
 let outgoingBusy=false;async function outgoingPoll(){if(outgoingBusy||!outgoingChallenge||!sb||!chatUid)return;outgoingBusy=true;const a=outgoingChallenge;try{const rows=check(await sb.from('kyro_challenges').select('status').eq('sender',chatUid).eq('recipient',a.target).eq('code',a.code).order('created_at',{ascending:false}).limit(1));if(outgoingChallenge!==a)return;const state=rows[0]?.status;if(state==='accepted'){outgoingChallenge=null;if(!challengeIdle()){alert('Défi accepté mais tu es déjà occupé.');return}cp.hidden=true;tab('duel');await connectRoom(true,a.code)}else if(state==='declined'||Date.now()>a.until){outgoingChallenge=null;const msg=state==='declined'?a.name+' a refusé ton défi.':'Ton défi a expiré.';$('cpStatus').textContent=msg;if(cp.hidden)alert(msg)}}catch(e){$('cpStatus').textContent=e.message}finally{outgoingBusy=false}}setInterval(outgoingPoll,1000);
-</script><script>let discordProfile=null;const discordRefresh=refreshRank;refreshRank=async function(){const u=await discordRefresh();const previousElo=legendaryElo;legendaryElo=u.elo;if(mode!=='spectate'&&(chosenSkin==='Inferno'||mode==='menu'&&!duel)&&legendaryReq[chosenSkin]&&u.elo<legendaryReq[chosenSkin]){chosenSkin='KYRO';store.set('skin','KYRO')}if(previousElo!==u.elo)skins();discordProfile={id:u.id,elo:u.elo,proPosition:u.proPosition};return u};window.kyroDiscordActivity=function(){const elo=rankUser&&discordProfile?.id===rankUser.id?discordProfile.elo:null;let details='Dans le lobby';if(mode==='spectate')details='Mode spectateur';else if(teamMatch)details='Ranked 2v2';else if(duel||rankMatch&&mode==='dead')details=rankMatch?'Ranked 1v1':'Duel privé 1v1';else if(searching||rankConnecting||teamSearching)details='Recherche de match';else if(mode==='run'||mode==='pause'||mode==='dead')details='Entraînement solo';const state=(elo===null?'Non classé':rankDisplay(elo,discordProfile?.proPosition)+' · '+elo+' ELO')+((duel||rankMatch&&mode==='dead')?' · '+scores[host?0:1]+' - '+scores[host?1:0]:'');return {details,state}};</script><script>
+</script><script>let discordProfile=null;const discordRefresh=refreshRank;refreshRank=async function(){const u=await discordRefresh();const previousElo=legendaryElo;legendaryElo=u.elo;if(mode!=='spectate'&&(chosenSkin==='Inferno'||chosenSkin==='PRO Vector'||mode==='menu'&&!duel)&&legendaryReq[chosenSkin]&&u.elo<legendaryReq[chosenSkin]){chosenSkin='KYRO';store.set('skin','KYRO')}if(previousElo!==u.elo)skins();discordProfile={id:u.id,elo:u.elo,proPosition:u.proPosition};return u};window.kyroDiscordActivity=function(){const elo=rankUser&&discordProfile?.id===rankUser.id?discordProfile.elo:null;let details='Dans le lobby';if(mode==='spectate')details='Mode spectateur';else if(teamMatch)details='Ranked 2v2';else if(duel||rankMatch&&mode==='dead')details=rankMatch?'Ranked 1v1':'Duel privé 1v1';else if(searching||rankConnecting||teamSearching)details='Recherche de match';else if(mode==='run'||mode==='pause'||mode==='dead')details='Entraînement solo';const state=(elo===null?'Non classé':rankDisplay(elo,discordProfile?.proPosition)+' · '+elo+' ELO')+((duel||rankMatch&&mode==='dead')?' · '+scores[host?0:1]+' - '+scores[host?1:0]:'');return {details,state}};</script><script>
 const acNav=document.createElement('button');acNav.textContent='⚙ Admin Center';acNav.hidden=true;acNav.dataset.tab='admincenter';lobby.querySelector('nav').append(acNav);
 const acPanel=document.createElement('section');acPanel.className='panel';acPanel.dataset.panel='admincenter';acPanel.hidden=true;acPanel.innerHTML='<div class="acHead"><small>KYRO / DEVELOPER CONTROL SYSTEM</small><h2>ADMIN CENTER</h2><p>GESTION DES ACCÈS · 1.3</p></div><div id="acTabs"></div><div id="acContent"></div><p id="acStatus"></p>';lobby.append(acPanel);
 const acStyle=document.createElement('style');acStyle.textContent='[data-panel=admincenter]{color:#eaf3ff}.acHead{background:linear-gradient(110deg,#142c50,#0a1424);border:1px solid #294363;border-radius:12px;padding:20px;margin-bottom:12px}.acHead h2{margin:8px 0;font-size:30px;letter-spacing:1px}.acHead small,.acHead p{color:#8eadd6;font-size:11px;letter-spacing:1px}#acTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}#acTabs button,#acContent button{padding:9px 12px;font-size:12px}#acContent{max-height:55vh;overflow:auto}#acContent input{width:min(250px,100%);padding:9px;margin:4px} .acRow{background:#111e31;border:1px solid #243955;border-radius:9px;padding:12px;margin:6px 0;overflow-wrap:anywhere}.acRow button{margin:4px}.acGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.acGrid strong{display:block;font-size:28px;margin-top:8px}#acStatus{color:#8abaff;font-size:12px}#acNotice{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300;background:#142b4b;padding:10px 18px;border-radius:9px;max-width:85vw;text-align:center;pointer-events:none}#acLock{position:fixed;inset:0;z-index:9999;background:#080f1c;display:grid;place-items:center;text-align:center;padding:24px}#acLock h2{font-size:30px}';acStyle.textContent+="#lobby .panel[data-panel=\"admincenter\"]{position:absolute!important;left:205px!important;right:20px!important;top:82px!important;bottom:20px!important;width:auto!important;max-width:none!important;max-height:none!important;padding:20px!important;display:flex;flex-direction:column;overflow:hidden!important;background:#0b1423f7;border-radius:14px;z-index:95}#lobby .panel[data-panel=\"admincenter\"][hidden]{display:none!important}.acHead{flex:none;padding:16px 20px;margin-bottom:12px}.acHead h2{font-size:26px;margin:6px 0}.acHead p{margin:0}#acTabs{flex:none;display:flex;flex-wrap:wrap;gap:6px}#acTabs button{background:#172942;border:1px solid #2c4566}#acTabs button.acActive{background:#2165dc;border-color:#579aff}#acContent{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;padding-right:4px}#acStatus{flex:none;margin:6px 0 0;min-height:15px}.acGrid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.acRow{margin:6px 0}#acContent .acRow button{white-space:nowrap} @media(max-width:700px){#lobby .panel[data-panel=\"admincenter\"]{left:155px!important;right:8px!important;top:70px!important;bottom:8px!important;padding:10px!important}.acHead{padding:10px}.acHead h2{font-size:18px}#acTabs button{padding:6px;font-size:10px}.acGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}";document.head.append(acStyle);
@@ -1938,6 +2076,9 @@ for(const [v,l] of [['dashboard','Dashboard'],['players','Joueurs'],['staff','Ad
 #lobby #skins .skin:hover:not(:disabled){border-color:#6aafff;background:linear-gradient(155deg,#223d5c,#101c30)}
 #lobby #skins .skin.adminSkin{background:linear-gradient(155deg,#2c1741,#141020);border-color:#765090;color:#ead8ff}
 #lobby #skins .skin.active{border:2px solid #66b2ff;padding:6px 6px 9px;box-shadow:0 0 0 1px #66b2ff40}
+#lobby #skins .skin.proSkin{background:linear-gradient(145deg,#2c1a4c,#102a2a);border-color:#9c85d8;color:#dcffdf}
+#lobby #skins .skin.proSkin.active{border-color:#54e4b7;box-shadow:0 0 0 1px #54e4b750}
+#lobby #skins .proSkin .skinStatus{color:#a5ffd1}
 #lobby #skins .skin.adminSkin.active{border-color:#c587ff;box-shadow:0 0 0 1px #c587ff50}
 #lobby #skins .skin:disabled{opacity:.79;filter:saturate(.65)}
 #lobby #skins .skinPreview{position:relative;display:grid;place-items:center;aspect-ratio:3/4;max-height:172px;overflow:hidden;isolation:isolate;border-radius:8px;color:#99aac5;font-size:10px;letter-spacing:0;background:radial-gradient(ellipse at 50% 65%,var(--skin-tint,#28466a),#101724 72%);box-shadow:inset 0 0 0 1px #ffffff12}
