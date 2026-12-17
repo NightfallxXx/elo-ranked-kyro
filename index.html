@@ -2361,3 +2361,65 @@ world=function(player){
 document.querySelector('#lobby .brand small').textContent='3.0 / GAMEPLAY ULTIMATE';
 const gameplayHeader=document.querySelector('header small');if(gameplayHeader)gameplayHeader.textContent='3.0 • NO COINS';
 </script>
+<script>
+
+(function(){
+'use strict';
+const nav=lobby.querySelector('nav'),btn=document.createElement('button');
+btn.dataset.tab='social';btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>SOCIAL</span><b id="ksBadge" hidden></b>';
+nav.append(btn);btn.onclick=()=>tab('social');
+const panel=document.createElement('section');panel.className='panel';panel.dataset.panel='social';panel.hidden=true;
+panel.innerHTML='<div class="ksHead"><div><small>KYRO NETWORK</small><h2>Social</h2></div><button id="ksShare" type="button" class="ksSecondary">Partager le jeu</button></div><p id="ksStatus" role="status" aria-live="polite"></p><form id="ksSearch"><input id="ksQuery" placeholder="Rechercher un pseudo" aria-label="Pseudo du joueur" maxlength="40" minlength="2" required><button>Rechercher</button></form><div id="ksResults"></div><div class="ksSection"><h3>Mon groupe <span id="ksSize">0/4</span></h3><div id="ksGroup"></div><div id="ksInvites"></div></div><div class="ksSection"><h3>Amis <span id="ksCount">0</span></h3><div id="ksFriends"></div></div><div class="ksSection"><h3>Demandes <span id="ksRequestsCount">0</span></h3><div id="ksRequests"></div></div>';
+lobby.append(panel);
+const css=document.createElement('style');css.textContent='#lobby [data-panel= social]{width:min(490px,calc(100vw - 245px));overflow:auto;overscroll-behavior:contain;background:linear-gradient(145deg,#101b2cfa,#0a1220f5);border:1px solid #344964}#lobby [data-panel= social] h2{margin:4px 0 0}#lobby [data-panel= social] h3{margin:0 0 9px;display:flex;align-items:center;justify-content:space-between;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:#d0def0}#lobby [data-panel= social] h3 span{color:#8ba8c9;font-size:11px}#ksBadge{margin-left:auto;background:#427ef3;color:white;padding:2px 6px;border-radius:20px;font-size:10px}#ksBadge[hidden]{display:none!important}.ksHead{display:flex;align-items:center;justify-content:space-between;gap:12px}.ksHead small{color:#89acff}.ksSection{padding:14px 0;border-top:1px solid #28394f;margin-top:12px}.ksRow{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #263951;background:#111f31;border-radius:9px;margin:6px 0;flex-wrap:wrap}.ksIdentity{flex:1;min-width:100px;overflow:hidden}.ksName{font-weight:750;color:#eef6ff;font-size:13px;overflow-wrap:anywhere;display:flex;gap:7px;align-items:center}.ksDot{width:7px;height:7px;background:#62758d;border-radius:50%;flex:none}.ksDot.online{background:#45d7a1;box-shadow:0 0 7px #45d7a188}.ksMeta,.ksEmpty{font-size:11px;color:#90a5bf;margin:4px 0}.ksActions{display:flex;flex-wrap:wrap;gap:5px}.ksActions button,#ksShare,#ksSearch button,.ksGroupBtn{padding:7px 9px;font-size:10px;border-radius:7px;min-height:30px;box-shadow:none}.ksSecondary{background:#172b44!important;border:1px solid #3b577a;color:#c6d9f5!important}.ksDanger{background:#482a39!important;border:1px solid #784252;color:#ffc4ca!important}#ksSearch{display:flex;gap:6px;align-items:center;margin:10px 0}#ksQuery{min-width:0;flex:1;background:#0a1322;color:#fff;border:1px solid #314965;border-radius:8px;padding:10px;font-size:13px}#ksStatus{font-size:11px;color:#b1c8f2;min-height:14px;margin:8px 0}#ksResults:empty{display:none}#ksResults{max-height:220px;overflow:auto}#ksProfileAdd{width:100%;margin-top:8px;background:#1a3353;border:1px solid #50739e}#ksGroup .ksEmpty{padding:8px 0}@media(max-width:720px){#lobby [data-panel= social]{width:auto;left:10px;right:10px}#ksShare{max-width:110px}.ksHead{align-items:flex-start}}';
+document.head.append(css);
+const by=id=>document.getElementById(id);
+let data=null,uid=null,busy=false,searchEpoch=0,last='',lastPoll=0,searchRows=[],searchTerm='',lastError='';
+const empty=(el,msg)=>{const p=document.createElement('p');p.className='ksEmpty';p.textContent=msg;el.append(p)};
+const status=m=>by('ksStatus').textContent=m;
+const actionBtn=(label,fn,kind='ksSecondary')=>{const b=document.createElement('button');b.type='button';b.className=kind;b.textContent=label;b.onclick=fn;return b};
+function row(u,meta,buttons=[]){
+ const el=document.createElement('div');el.className='ksRow';
+ const ident=document.createElement('div');ident.className='ksIdentity';
+ const name=document.createElement('div');name.className='ksName';
+ if(typeof u.online==='boolean'){let dot=document.createElement('i');dot.className='ksDot'+(u.online?' online':'');name.append(dot);}
+ name.append(document.createTextNode(u.username));const sub=document.createElement('div');sub.className='ksMeta';sub.textContent=meta;ident.append(name,sub);el.append(ident);
+ if(buttons.length){const a=document.createElement('div');a.className='ksActions';a.append(...buttons);el.append(a)}return el;
+}
+function profile(u){openChatProfile(u.username);}
+function relation(u){return data?.friends.find(f=>f.id===u.id)?.relation||u.relation||'none'}
+function friendButtons(u){let rel=relation(u);let arr=[actionBtn('Profil',()=>profile(u))];if(rel==='none')arr.push(actionBtn('Ajouter',()=>mutate('request',u.id,'Demande envoyée.')));if(rel==='incoming')arr.push(actionBtn('Accepter',()=>mutate('accept',u.id,'Ami ajouté.')),actionBtn('Refuser',()=>mutate('decline',u.id,'Demande refusée.'),'ksDanger'));if(rel==='outgoing')arr.push(actionBtn('Annuler',()=>mutate('remove',u.id,'Demande annulée.')));if(rel==='friend'){if(data?.group?.leader===uid&&!data.group.members.some(m=>m.id===u.id)&&data.group.members.length<4)arr.push(actionBtn('Inviter',()=>mutate('invite',u.id,'Invitation envoyée (10 min).')));arr.push(actionBtn('Retirer',()=>{if(confirm('Retirer '+u.username+' de tes amis ?'))mutate('remove',u.id,'Ami retiré.');},'ksDanger'));}return arr}
+function renderResults(){const r=by('ksResults');r.replaceChildren();if(!searchTerm)return;if(!searchRows.length){empty(r,'Aucun joueur trouvé.');return}for(const u of searchRows)r.append(row(u,(relation(u)==='friend'?'Ami · ':relation(u)==='outgoing'?'Demande envoyée · ':relation(u)==='incoming'?'Demande reçue · ':'')+(u.elo??0)+' ELO',friendButtons(u)))}
+function render(){
+ let f=by('ksFriends'),r=by('ksRequests'),g=by('ksGroup'),i=by('ksInvites');[f,r,g,i].forEach(el=>el.replaceChildren());
+ const friends=(data?.friends||[]).filter(x=>x.relation==='friend').sort((a,b)=>Number(b.online)-Number(a.online)||a.username.localeCompare(b.username));
+ const requests=(data?.friends||[]).filter(x=>x.relation!=='friend'),invites=data?.invites||[],group=data?.group;
+ by('ksCount').textContent=friends.filter(x=>x.online).length+' en ligne / '+friends.length;by('ksRequestsCount').textContent=requests.length;by('ksSize').textContent=(group?.members.length||0)+'/4';
+ const count=requests.filter(x=>x.relation==='incoming').length+invites.length;by('ksBadge').hidden=!count;by('ksBadge').textContent=String(count);
+ if(!friends.length)empty(f,'Ajoute tes amis avec leur pseudo.');for(const u of friends)f.append(row(u,(u.online?'En ligne':'Hors ligne')+' · '+u.elo+' ELO',friendButtons(u)));
+ if(!requests.length)empty(r,'Aucune demande en attente.');for(const u of requests)r.append(row(u,u.relation==='incoming'?'Demande reçue':'Demande envoyée',friendButtons(u)));
+ if(!group){empty(g,'Crée un groupe pour réunir tes amis.');g.append(actionBtn('Créer un groupe',()=>mutate('create_group',null,'Groupe créé.'),'ksGroupBtn'));}else{
+ for(const u of group.members){let label=u.id===group.leader?'Chef de groupe':'Membre';if(u.id===uid)label+=' · Toi';let actions=[];if(u.id!==uid){actions.push(actionBtn('Profil / défier',()=>profile(u)));if(group.leader===uid)actions.push(actionBtn('Exclure',()=>mutate('kick',u.id,'Joueur exclu.'),'ksDanger'))}g.append(row(u,label,actions))}
+ let p=document.createElement('p');p.className='ksEmpty';p.textContent='Groupe social : défie un membre en 1v1 depuis son profil. Le matchmaking classé reste indépendant.';g.append(p,actionBtn('Quitter le groupe',()=>mutate('leave_group',null,'Groupe quitté.'),'ksDanger ksGroupBtn'));
+ }
+ for(const v of invites)i.append(row(v,'Invitation de groupe (10 min)',[actionBtn('Rejoindre',()=>mutate('accept_group',v.id,'Groupe rejoint.')),actionBtn('Refuser',()=>mutate('decline_group',v.id,'Invitation refusée.'),'ksDanger')]));
+ renderResults();
+}
+function reset(next){uid=next;data=null;last='';searchRows=[];searchTerm='';searchEpoch++;by('ksQuery').value='';render();}
+async function session(){const b=await client();const s=check(await b.auth.getSession()).session;let id=s?.user?.id||null;if(id!==uid)reset(id);if(!id)throw Error('Connecte ton compte KYRO.');return {b,id};}
+async function rpc(action,target=null,query=null){const {b,id}=await session();let result=check(await b.rpc('kyro_social',{p_action:action,p_target:target,p_query:query}));const current=check(await b.auth.getSession()).session?.user?.id;if(current!==id||uid!==id)throw Error('Compte changé.');return result;}
+function apply(next){if(!next||next.me!==uid)return;data=next;let key=JSON.stringify(next);if(last!==key){last=key;render()}}
+function readable(e){let m=e?.message||String(e);return /kyro_social|PGRST202|schema cache/i.test(m)?'Social pas encore activé : migration Supabase 032 nécessaire.':m}
+async function mutate(action,target,msg){if(busy){status('Actualisation en cours, réessaie dans un instant.');return;}busy=true;status('En cours…');try{apply(await rpc(action,target));lastError='';status(msg);if(searchTerm)await search(searchTerm)}catch(e){status(readable(e))}finally{busy=false}}
+async function search(term){try{await session()}catch(e){status(readable(e));return}let epoch=++searchEpoch;searchTerm=term;try{const result=await rpc('search',null,term);if(epoch!==searchEpoch)return;searchRows=result||[];renderResults()}catch(e){if(epoch===searchEpoch)status(readable(e))}}
+by('ksSearch').onsubmit=e=>{e.preventDefault();let q=by('ksQuery').value.trim();if(q.length>=2)search(q)};
+by('ksShare').onclick=async()=>{let url='https://elo-ranked-kyro.vercel.app/';try{await navigator.clipboard.writeText(url);status('Lien du jeu copié !')}catch(e){window.prompt('Copie le lien du jeu :',url)}};
+async function poll(force=false){if(busy||document.hidden||mode!=='menu')return;let shown=!panel.hidden;if(!force&&Date.now()-lastPoll<(shown?5000:20000))return;lastPoll=Date.now();busy=true;try{apply(await rpc('poll'));if(lastError){lastError='';status('')}}catch(e){lastError=readable(e);status(lastError)}finally{busy=false}}
+const prevTab=tab;tab=function(name){prevTab(name);if(name==='social')poll(true)};
+const profileAdd=actionBtn('Ajouter en ami',async()=>{const p=cpPlayer;if(!p)return;if(busy){by('cpStatus').textContent='Réessaie dans un instant.';return}busy=true;try{apply(await rpc('request',p.id));const rel=relation(p);by('cpStatus').textContent=rel==='friend'?'Vous êtes déjà amis.':rel==='incoming'?'Demande reçue : accepte-la dans Social.':'Demande envoyée !'}catch(e){by('cpStatus').textContent=readable(e)}finally{busy=false}},'ksSecondary');profileAdd.id='ksProfileAdd';by('cpChallenge').after(profileAdd);
+const prevProfile=openChatProfile;openChatProfile=async function(name){profileAdd.disabled=true;await prevProfile(name);profileAdd.disabled=!cpPlayer||cpPlayer.id===chatUid;};
+if(sb)sb.auth.onAuthStateChange((_event,s)=>{if((s?.user?.id||null)!==uid)reset(s?.user?.id||null)});
+setInterval(()=>poll(),5000);render();
+})();
+
+</script>
