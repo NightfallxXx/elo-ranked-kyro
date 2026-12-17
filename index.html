@@ -217,6 +217,65 @@ function humanLoft(rings,N=40){
 }
 const humanBody=humanLoft([[-.5,.03,.03],[-.47,.36,.38],[-.30,.43,.45],[-.12,.39,.43],[.10,.47,.49],[.30,.50,.46],[.40,.43,.40],[.49,.18,.23],[.5,.02,.02]]),humanHead=humanLoft([[-.5,.04,.07,-.12],[-.43,.25,.28,-.10],[-.28,.39,.42,-.04],[-.08,.46,.48],[.10,.48,.49],[.29,.46,.46,.025],[.43,.32,.34,.03],[.5,.01,.01,.03]]),humanLimb=humanLoft([[-.5,.22,.24],[-.43,.34,.34],[-.20,.40,.42],[.05,.48,.49],[.28,.50,.48],[.44,.38,.38],[.5,.12,.12]]),humanHair=humanLoft([[-.5,.38,.40,.08],[-.25,.49,.48,.035],[.05,.50,.49],[.30,.42,.42],[.46,.23,.25],[.5,.01,.01]]);
 
+
+ // SHADOW — rear KYRO insignia. Static meshes, anchored to the animated torso.
+ function makeShadowInsignia(){
+  const groups={base:[],edge:[],ring:[],silver:[],blue:[],light:[]};
+  const vertex=(p,z)=>[p[0]*.163,.145+p[1]*.17,z];
+  const triangle=(list,a,b,c,n=[0,0,1])=>{for(const p of [a,b,c])list.push(...p,...n);};
+  function poly(group,points,z){
+   const list=groups[group],v=points.map(p=>vertex(p,z));
+   for(let i=1;i<v.length-1;i++)triangle(list,v[0],v[i],v[i+1]);
+  }
+  function stroke(group,x,y,X,Y,w,z){
+   const len=Math.hypot(X-x,Y-y),dx=-(Y-y)*w/(2*len),dy=(X-x)*w/(2*len);
+   poly(group,[[x+dx,y+dy],[x-dx,y-dy],[X-dx,Y-dy],[X+dx,Y+dy]],z);
+  }
+  const outline=[[-.82,-.96],[.82,-.96],[.98,-.78],[.98,.70],[.77,.94],[-.77,.94],[-.98,.70],[-.98,-.78]];
+  const front=.282;
+  poly('base',outline,front);
+  for(let i=0;i<outline.length;i++){
+   const a=outline[i],b=outline[(i+1)%outline.length],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),n=[dy/l,-dx/l,0];
+   const p=vertex(a,.221),q=vertex(b,.221),r=vertex(b,front),t=vertex(a,front);
+   triangle(groups.edge,p,q,r,n);triangle(groups.edge,p,r,t,n);
+  }
+  // Blue segmented circle, silver angular K and electric-blue diagonal slash.
+  for(let i=0;i<48;i++){
+   const a=i*Math.PI/24,b=(i+1)*Math.PI/24;
+   if(i>=9&&i<=12||i>=32&&i<=35)continue;
+   const point=(t,r)=>[Math.cos(t)*r,.27+Math.sin(t)*r];
+   poly('ring',[point(a,.57),point(b,.57),point(b,.49),point(a,.49)],front+.001);
+  }
+  poly('silver',[[-.34,-.16],[-.12,-.16],[.015,.65],[-.22,.65]],front+.003);
+  poly('silver',[[.04,.24],[.24,.23],[.52,-.16],[.24,-.16],[-.015,.13]],front+.003);
+  poly('blue',[[-.66,-.32],[-.20,.20],[.40,.56],[.74,.65],[.28,.19],[-.28,-.20]],front+.005);
+  poly('light',[[-.66,-.32],[-.20,.20],[.40,.56],[.74,.65],[.10,.28]],front+.006);
+  // Thin diagonal blue jacket graphics surrounding the crest.
+  stroke('blue',-.91,.40,-.64,.76,.045,front+.002);
+  stroke('ring',-.86,.60,-.65,.85,.025,front+.002);
+  stroke('blue',.59,-.76,.89,-.46,.045,front+.002);
+  stroke('ring',-.83,-.82,-.62,-.60,.025,front+.002);
+  // KYRO wordmark, constructed as vector geometry so it stays sharp in WebGL.
+  const glyphs=[
+   [[[0,0],[0,1]],[[0,.44],[1,1]],[[0,.44],[1,0]]],
+   [[[0,1],[.5,.51]],[[1,1],[.5,.51]],[[.5,.51],[.5,0]]],
+   [[[0,0],[0,1],[.83,1],[1,.83],[1,.58],[.83,.48],[0,.48]],[[.50,.48],[1,0]]],
+   [[[.17,0],[.83,0],[1,.17],[1,.83],[.83,1],[.17,1],[0,.83],[0,.17],[.17,0]]]
+  ];
+  glyphs.forEach((paths,i)=>{for(const path of paths)for(let k=1;k<path.length;k++){
+   const point=([x,y])=>[-.80+i*.43+x*.31+y*.052,-.68+y*.30];
+   const [x,y]=point(path[k-1]),[X,Y]=point(path[k]);
+   stroke('silver',x,y,X,Y,.058,front+.003);
+  }});
+  return Object.entries(groups).map(([name,a])=>{
+   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);
+   const colors={base:[.038,.052,.082],edge:[.065,.085,.12],ring:[.035,.25,.68],silver:[.91,.95,1],blue:[.025,.35,.96],light:[.12,.58,1]};
+   return {shape:{buf,count:a.length/6},color:colors[name]};
+  });
+ }
+ const shadowInsignia=makeShadowInsignia();
+
 function animationPose(p){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
  const active=p.roll>0,u=active?clamp(1-p.roll/C.rollTime,0,1):0;
@@ -252,10 +311,11 @@ function renderPlayer(p){
  part(torso,0,.16,.16,.46,.43,.12,armor,humanBody);
  for(let side of [-1,1]){part(torso,side*.17,.14,.211,.09,.30,.035,accent,cube);part(torso,side*.15,-.06,.17,.15,.13,.09,armor,cube);part(torso,side*.15,-.06,.22,.10,.025,.02,accent,cube);}
  part(torso,0,-.12,0,.46,.075,.34,armor);part(torso,0,-.12,-.18,.12,.075,.035,accent,cube);
- if(tactical){part(torso,0,.15,.20,.34,.40,.14,armor,humanBody);for(let i=0;i<4;i++)part(torso,0,.04+i*.075,.275,.26,.025,.025,trim,cube);}
+ if(tactical){part(torso,0,.15,.20,.34,.40,.14,armor,humanBody);if(style!=='Shadow')for(let i=0;i<4;i++)part(torso,0,.04+i*.075,.275,.26,.025,.025,trim,cube);}
  if(tech){for(let i=0;i<5;i++)part(torso,0,.02+i*.06,.225,.12,.025,.025,accent,cube);part(torso,0,.22,-.20,.17,.17,.045,accent,ball);}
  if(royal){part(torso,0,.13,.18,.48,.52,.06,blue,cube);part(torso,0,.13,.22,.035,.50,.02,accent,cube);}
  }else{for(let side of [-1,1]){part(torso,side*.18,.18,.17,.035,.30,.035,trim);part(torso,side*.12,.02,-.18,.10,.035,.02,white);}part(torso,0,.26,.20,.14,.09,.025,white);}
+ if(style==='Shadow')for(const emblem of shadowInsignia)draw(torso,emblem.color,emblem.shape);
  if(original){for(const z of [-.195,.195]){part(torso,0,.22,z,.025,.11,.025,[.8,.9,1],cube);part(torso,.035,.25,z,.065,.02,.025,[.8,.9,1],cube,-.5);part(torso,.035,.19,z,.065,.02,.025,[.8,.9,1],cube,.5)}}const head=mul(joint(torso,0,original?.47:.49,0,.45*tuck+.12*land-.10*air*rise),matrix(0,0,0,original?1.04:1.12,original?1.04:1.12,original?1.04:1.12,0));
  if(!helmet){part(head,0,.045,0,.29,.36,.30,skin,humanHead);part(head,0,.145,.025,.32,.21,.33,hair,humanHair);for(let i=0;i<5;i++)part(head,-.095+i*.045,.125-i*.014,-.115,.085,.15,.12,hair,humanHair,.25);part(head,0,.065,.105,.28,.22,.12,hair,humanHair);
  for(let i=0;i<12;i++){const u=(i-5.5)/5.5;part(head,u*.125,.165-.035*u*u,.015,.045,.105,.29,hair.map(v=>v*(.85+(i%4)*.12)),humanHair,.18+u*.16);}
