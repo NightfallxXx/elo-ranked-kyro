@@ -135,7 +135,11 @@ while(nextChunk*C.chunk<s+C.drawDistance){
  const roofs=objects.slice(first).filter(o=>o.type==='train'&&!o.moving);
  for(const train of roofs){
   const pattern=Math.floor(r()*4);let k=0;
+  // Leave the entire stair exit and first eight metres of its roof clear.
+  // Normal roof coin rows resume afterwards, preserving No Coins difficulty.
+  const stairAccess=objects.slice(first).some(o=>o.type==='ramp'&&o.lane===train.lane&&Math.abs(o.z+o.length-train.z)<.09);
   for(let z=train.z+2;z<=train.z+train.length-2;z+=pattern===2?1.8:1.25,k++){
+   if(stairAccess&&z<train.z+8)continue;
    if(pattern===1&&k%6>=3||pattern===3&&k%4===3)continue;
    if(objects.slice(first).some(o=>o!==train&&o.lane===train.lane&&Math.abs(o.z-z)<1.1&&o.y>=C.trainHeight))continue;
    add(train.lane,z-base,'coin',.36,false,C.trainHeight+1+(pattern===3?(k%3)*.28:0));
@@ -213,20 +217,41 @@ function collide(p,oldZ,oldY,dt,oldX=p.x){
   if(Math.min(oldX,p.x)>center+1.35||Math.max(oldX,p.x)<center-1.35)continue;
   near.push({o,z,rel0,rel1,center,x0:oldX-center,x1:p.x-center});
  }
- // First resolve all walkable surfaces, independently of object list order.
- // This also resolves adjacent train roofs and staircase-to-roof seams.
+ // Resolve the staircase as a walkable stepped floor, never as a row
+ // of lethal front walls. A rising jump is allowed to continue upwards.
+ // A genuine side impact with a tall staircase is still a collision.
+ for(const a of near){
+  const {o,rel0,rel1,x0,x1}=a;
+  if(o.type!=='ramp'||Math.abs(x1)>1.075||rel1<0||rel1>o.length)continue;
+  const h=stairHeight(rel1);
+  const forwardApproach=Math.abs(x0)<=1.075&&rel0>=-.55&&rel0<=o.length&&rel1>=rel0;
+  const reachable=oldY>=h-.24;
+  if(p.y<=h+.012&&(forwardApproach||reachable)){
+   a.support=true;floor=Math.max(floor,h);p.y=Math.max(p.y,h);
+   if(p.vy<=0)p.vy=0;
+  }
+ }
+ // The linked train roof has no lethal leading lip at the top of a stair.
+ // Only a player already on the upper steps may use this transition.
+ for(const a of near){
+  const {o,rel0,rel1,x0,x1}=a;
+  if(o.type!=='train'||Math.abs(x1)>1.125||rel1<0||rel1>o.length||rel0<-.55||rel0>.001)continue;
+  const seam=near.some(b=>b.o.type==='ramp'&&b.o.lane===o.lane&&Math.abs(b.z+b.o.length-a.z)<.09&&Math.abs(b.x0)<=1.075&&b.rel0>=b.o.length-.55&&b.rel0<=b.o.length+.001);
+  if(seam&&oldY>=C.trainHeight-.35&&p.y<=C.trainHeight+.012){
+   a.support=true;floor=Math.max(floor,C.trainHeight);p.y=Math.max(p.y,C.trainHeight);
+   if(p.vy<=0)p.vy=0;
+  }
+ }
+ // Resolve remaining walkable surfaces independently of object order.
  if(descending){
   for(const a of near){
    const {o,rel0,rel1,x1}=a;
-   if(o.type!=='ramp'&&o.type!=='train'&&o.type!=='low')continue;
-   const low=o.type==='low',half=low?1.045:o.type==='ramp'?1.05:1.10,front=low?-.30:0,back=low?.30:o.length;
+   if(o.type!=='train'&&o.type!=='low')continue;
+   const low=o.type==='low',half=low?1.045:1.10,front=low?-.30:0,back=low?.30:o.length;
    if(Math.abs(x1)>half+.025||rel1<front||rel1>back)continue;
-   const h=low?(o.y===C.trainHeight?C.trainHeight:0)+C.barrierHeight:o.type==='ramp'?stairHeight(rel1):C.trainHeight;
-   const previousH=o.type==='ramp'?(rel0<0?0:stairHeight(rel0)):h;
-   const stairWalk=o.type==='ramp'&&wasGrounded&&oldY>=previousH-.075&&h-oldY<=.37&&p.y>=oldY-.09;
-   const roofJoin=o.type==='train'&&wasGrounded&&oldY>=h-.18&&near.some(b=>b.o.type==='ramp'&&b.o.lane===o.lane&&Math.abs(b.z+b.o.length-a.z)<.09&&oldZ>=a.z-.55);
+   const h=low?(o.y===C.trainHeight?C.trainHeight:0)+C.barrierHeight:C.trainHeight;
    const land=oldY>=h-.055&&p.y<=h+.025;
-   if(stairWalk||roofJoin||land){
+   if(a.support||land){
     floor=Math.max(floor,h);a.support=true;
     if(low&&!wasGrounded&&oldY>=h-.025&&p.y<=h){landedLow=true;}
    }
